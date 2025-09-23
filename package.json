@@ -1,0 +1,49 @@
+{
+  "name": "template-mcp-tool",
+  "version": "1.0.1",
+  "description": "The template enables the creation of a Node JS MCP Server",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "mcp": "lsof -ti:6274 | xargs kill && lsof -ti:6277 | xargs kill && npx @modelcontextprotocol/inspector node index.js",
+    "dev": "lsof -ti:3001 | xargs kill && node index.js",
+    "mcp-inspect": "npm run dev && npm run test && open http://localhost:6274",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:debug": "node --inspect node_modules/.bin/jest --runInBand"
+  },
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nullplatform/template-example.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/nullplatform/template-example/issues"
+  },
+  "homepage": "https://github.com/nullplatform/template-example#readme",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.7.0",
+    "axios": "^1.8.4",
+    "express": "^5.0.1",
+    "figlet": "^1.8.1",
+    "mcp-client": "^1.12.0",
+    "uuidv4": "^6.2.13",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-mock": "^29.7.0"
+  },
+  "jest": {
+    "transform": {},
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    }
+  },
+  "bundleDependencies": [
+    "figlet"
+  ]
+}

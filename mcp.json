@@ -1,0 +1,17 @@
+{
+    "mcpServers": {
+        "local-mcp": {
+            "command": "node",
+            "args": [
+                "/usr/src/app/index_cmd.js"
+            ]
+        },
+        "local-mcp-debug": {
+            "command": "node",
+            "args": [
+                "--inspect",
+                "/usr/src/app/index_cmd.js"
+            ]
+        }
+    }
+}
