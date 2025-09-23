@@ -1,0 +1,5 @@
+# This file allows the starterkit publisher to define what developer tools licenses are required to run it. Available licenses (SONAR, GITHUB, ARTIFACTORY)
+requirements:
+- name: Github
+  description: License to manage git repositories
+  type: GITHUB
