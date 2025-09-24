@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run docker:image-name:*)",
+      "Bash(npm run docker:build:*)",
+      "Bash(npm run:*)",
+      "Bash(command -v:*)",
+      "Bash(k3s:*)",
+      "Bash(k3d:*)",
+      "Bash(docker:*)",
+      "Bash(/dev/null)",
+      "Bash(kubectl get pods:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

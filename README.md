@@ -1,7 +1,7 @@
-# EY MCP Server Starter Kit
+# EY.ai Agent Runtime MCP Server Starter Kit
 
 This MCP Server is a template that can be used to integrate with your data source and return information using the Model Context Protocol 
-to the invoking LLM or SLM . 
+to the invoking LLM or DLM. 
 
 To add your component (resource, prompt, tool) just go to `src/mcp_server_wrapper.js` and add it to the init
 

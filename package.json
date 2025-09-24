@@ -1,5 +1,5 @@
 {
-  "name": "template-mcp-tool",
+  "name": "ey-art-census-mcp-server",
   "version": "1.0.1",
   "description": "The template enables the creation of a Node JS MCP Server",
   "main": "index.js",
@@ -10,7 +10,12 @@
     "mcp-inspect": "npm run dev && npm run test && open http://localhost:6274",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:debug": "node --inspect node_modules/.bin/jest --runInBand"
+    "test:debug": "node --inspect node_modules/.bin/jest --runInBand",
+    "docker:image-name": "node -p \"require('./package.json').name + ':latest'\"",
+    "docker:build": "docker build -t $(npm run --silent docker:image-name) .",
+    "k3d:import": "k3d image import $(npm run --silent docker:image-name) -c solo-demo",
+    "k3d:check": "command -v k3d >/dev/null 2>&1 && k3d cluster list | grep -q solo-demo || (echo 'Error: k3d is not installed or solo-demo cluster not running' && exit 1)",
+    "build:k3d": "npm run k3d:check && npm run docker:build && npm run k3d:import && echo \"Image $(npm run --silent docker:image-name) successfully imported to k3d cluster\""
   },
   "type": "module",
   "repository": {
