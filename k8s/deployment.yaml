@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ey-art-census-mcp-server
+  namespace: eya-operator-system
+  labels:
+    app: ey-art-census-mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ey-art-census-mcp-server
+  template:
+    metadata:
+      labels:
+        app: ey-art-census-mcp-server
+    spec:
+      containers:
+      - name: mcp-server
+        image: ey-art-census-mcp-server:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3001
+          name: http
+          protocol: TCP
+        env:
+        - name: HOST
+          value: "0.0.0.0"
+        - name: PORT
+          value: "3001"
+        - name: NODE_ENV
+          value: "production"
+        - name: NP_LOG_LEVEL
+          value: "INFO"
+        - name: NP_AGENT_TAGS
+          value: "mcp-server,art-census"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ey-art-census-mcp-server-service
+  namespace: eya-operator-system
+  labels:
+    app: ey-art-census-mcp-server
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 3001
+    protocol: TCP
+    name: http
+  selector:
+    app: ey-art-census-mcp-server
