@@ -5,7 +5,7 @@ export default class CensusUsMCP {
 
     async registerOnServer({mcpServer}) {
         mcpServer.tool("get-population",
-            "Returns population for the required states, if all use *",
+            "Returns population for the required states by passing a list of FIPS state codes, use '*' for all states",
             {
                 states: z.array(z.number().describe("State code number")).describe("List of states to query population for, use * for all")
             },
