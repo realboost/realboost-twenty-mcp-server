@@ -1,61 +1,142 @@
-# EY.ai Agent Runtime MCP Server Starter Kit
+# EY AI Art Census MCP Server
 
-This MCP Server is a template that can be used to integrate with your data source and return information using the Model Context Protocol 
-to the invoking LLM or DLM. 
+A census data MCP (Model Context Protocol) server for EY AI Art.
 
-To add your component (resource, prompt, tool) just go to `src/mcp_server_wrapper.js` and add it to the init
+## Prerequisites
 
-To update the MCP Server interface, update the following method of the module.
+- Node.js
+- TypeScript
+- Docker
+- k3d (for local Kubernetes development)
+- kubectl (for deployment)
 
-```javascript
-async registerOnServer({mcpServer}) {
-    mcpServer.tool("get-population",
-        "Returns population for the required states, if all use *",
-        {
-            states: z.array(z.number().describe("State code number")).describe("List of states to query population for, use * for all")
-        },
-        this.getPopulationData.bind(this))
-}
+## Available Scripts
+
+### Development
+
+#### `npm run build`
+Compiles TypeScript to JavaScript and makes the output executable.
+```bash
+npm run build
 ```
 
-You use `zod` to define the rules for the information that will be supplied through the protocol to the binding. 
-
-
-```javascript
- async init() {
-   await this.addComponent(new CensusUsMCP());
-   //Add here yout component
-}
+#### `npm run mcp`
+Kills any existing processes on ports 6274 and 6277, builds the project, and starts the MCP inspector.
+```bash
+npm run mcp
 ```
 
-you can change the name of the MCP and the version in `src/mcp_server_wrapper.js` changing the values of the constants
-```javascript
-export const MCP_NAME="census";
-export const MCP_VERSION="1.0.0";
+#### `npm run mcp-inspect`
+Opens the MCP inspector in your browser at http://localhost:6274.
+```bash
+npm run mcp-inspect
 ```
 
-### Testing locally
+### Docker Operations
 
-You run the MCP Server using `npm run dev`
-
-You can then run the MCP Inspector with `npm run mcp`
-
-Also if you want to test it locally with `claude.ai`
-
-Edit `~/Library/Application\ Support/Claude/claude_desktop_config.json`
-and add
-
-```json
-{
-    "mcpServers": {
-        "<mcp name>": {
-            "command": "node",
-            "args": [
-                "<project directory>/index_cmd.js"
-            ]
-        }
-    }
-}
+#### `npm run docker:image-name`
+Displays the Docker image name that will be used (based on package.json name).
+```bash
+npm run docker:image-name
 ```
 
+#### `npm run docker:build`
+Builds the Docker image with the generated name.
+```bash
+npm run docker:build
+```
 
+### k3d Development
+
+#### `npm run k3d:check`
+Checks if k3d is installed and if the ey-art-cluster is running.
+```bash
+npm run k3d:check
+```
+
+#### `npm run k3d:import`
+Imports the Docker image into the k3d cluster.
+```bash
+npm run k3d:import
+```
+
+#### `npm run build:k3d`
+Complete k3d workflow: checks k3d setup, builds Docker image, imports to cluster.
+```bash
+npm run build:k3d
+```
+
+### Deployment
+
+#### `npm run deploy`
+Deploys the application to Kubernetes using the deployment configuration in the `eya-operator-system` namespace.
+```bash
+npm run deploy
+```
+
+#### `npm run deploy:watch`
+Deploys the application and watches the rollout status in the `eya-operator-system` namespace.
+```bash
+npm run deploy:watch
+```
+
+#### `npm run build:deploy`
+Complete deployment workflow: builds for k3d, then deploys with status monitoring.
+```bash
+npm run build:deploy
+```
+
+### Deployment Verification
+
+After deployment, you can verify the application is running correctly:
+
+```bash
+# Check deployment status
+kubectl get deployment ey-art-census-mcp-server -n eya-operator-system
+
+# Check pod status
+kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
+
+# View pod logs
+kubectl logs -n eya-operator-system -l app=ey-art-census-mcp-server
+
+# Describe deployment for detailed information
+kubectl describe deployment ey-art-census-mcp-server -n eya-operator-system
+```
+
+## Quick Start
+
+1. **Development Setup**:
+   ```bash
+   npm install
+   npm run build
+   ```
+
+2. **Start MCP Server**:
+   ```bash
+   npm run mcp
+   ```
+
+3. **Open Inspector** (in another terminal):
+   ```bash
+   npm run mcp-inspect
+   ```
+
+## Deployment Workflow
+
+For local k3d development:
+```bash
+npm run build:deploy
+```
+
+This will:
+1. Check k3d setup
+2. Build Docker image
+3. Import image to k3d cluster
+4. Deploy to Kubernetes in the `eya-operator-system` namespace
+5. Monitor deployment status
+
+**After deployment, verify with:**
+```bash
+kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
+```

@@ -1,23 +1,27 @@
 {
   "name": "ey-art-census-mcp-server",
   "version": "1.0.1",
-  "description": "The template enables the creation of a Node JS MCP Server",
+  "description": "A census data MCP server for EY AI Art",
   "main": "index.js",
+  "type": "module",
+  "bin": {
+    "create-mcp-server": "./build/index.js"
+  },
   "scripts": {
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "mcp": "lsof -ti:6274 | xargs kill && lsof -ti:6277 | xargs kill && npx @modelcontextprotocol/inspector node index.js",
-    "dev": "lsof -ti:3001 | xargs kill && node index.js",
-    "mcp-inspect": "npm run dev && npm run test && open http://localhost:6274",
-    "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage",
-    "test:debug": "node --inspect node_modules/.bin/jest --runInBand",
+    "build": "tsc && chmod 755 build/index.js",
+    "start": "node build/index.js",
+    "mcp": "lsof -ti:6274 | xargs kill && lsof -ti:6277 | xargs kill && lsof -ti:8123 | xargs kill && npm run build && (node build/index.js &) && sleep 2 && DANGEROUSLY_OMIT_AUTH=true npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:8123/mcp",
+    "mcp-inspect": "open http://localhost:6274",
     "docker:image-name": "node -p \"require('./package.json').name + ':latest'\"",
     "docker:build": "docker build -t $(npm run --silent docker:image-name) .",
     "k3d:import": "k3d image import $(npm run --silent docker:image-name) -c ey-art-cluster",
     "k3d:check": "command -v k3d >/dev/null 2>&1 && k3d cluster list | grep -q ey-art-cluster || (echo 'Error: k3d is not installed or ey-art-cluster cluster not running' && exit 1)",
-    "build:k3d": "npm run k3d:check && npm run docker:build && npm run k3d:import && echo \"Image $(npm run --silent docker:image-name) successfully imported to k3d cluster\""
+    "build:k3d": "npm run k3d:check && npm run docker:build && npm run k3d:import && echo \"Image $(npm run --silent docker:image-name) successfully imported to k3d cluster\"",
+    "deploy": "kubectl apply -f k8s/deployment.yaml",
+    "deploy:watch": "kubectl apply -f k8s/deployment.yaml && kubectl rollout status deployment/ey-art-census-mcp-server -n eya-operator-system",
+    "build:deploy": "npm run build:k3d && npm run deploy:watch",
+    "eya:context": "eya deploy resource ./census-context.yaml -n eya-operator-system"
   },
-  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nullplatform/template-example.git"
@@ -28,27 +32,16 @@
     "url": "https://github.com/nullplatform/template-example/issues"
   },
   "homepage": "https://github.com/nullplatform/template-example#readme",
+  "files": [
+    "build"
+  ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.7.0",
-    "axios": "^1.8.4",
-    "express": "^5.0.1",
-    "figlet": "^1.8.1",
-    "mcp-client": "^1.12.0",
-    "uuidv4": "^6.2.13",
-    "zod": "^3.24.2"
+    "@modelcontextprotocol/sdk": "^1.11.4",
+    "express": "^5.1.0"
   },
   "devDependencies": {
-    "jest": "^29.7.0",
-    "jest-mock": "^29.7.0"
-  },
-  "jest": {
-    "transform": {},
-    "testEnvironment": "node",
-    "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1"
-    }
-  },
-  "bundleDependencies": [
-    "figlet"
-  ]
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.14.0",
+    "typescript": "^5.8.3"
+  }
 }

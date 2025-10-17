@@ -24,5 +24,5 @@ elif [ -f "/root/.local/bin/np-agent" ]; then
 else
     echo "np-agent not found, starting Node.js app directly..."
     cd /usr/src/app
-    node index.js
+    node build/index.js
 fi

@@ -9,7 +9,13 @@
       "Bash(k3d:*)",
       "Bash(docker:*)",
       "Bash(/dev/null)",
-      "Bash(kubectl get pods:*)"
+      "Bash(kubectl get pods:*)",
+      "Bash(brew list:*)",
+      "Bash(brew uninstall:*)",
+      "Read(//Users/Matt.Perrins/Library/**)",
+      "Read(//Users/Matt.Perrins/Library/Containers/**)",
+      "Read(//Applications/**)",
+      "Bash(sudo rm:*)"
     ],
     "deny": [],
     "ask": []

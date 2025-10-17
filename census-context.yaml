@@ -1,0 +1,11 @@
+apiVersion: agentic.ey.com/v1alpha1
+kind: Context
+metadata:
+  name: census
+  namespace: eya-operator-system
+spec:
+  mcpServers:
+    - name: census
+      endpoint: "http://ey-art-census-mcp-server-service.eya-operator-system.svc.cluster.local:80"
+      protocol: "StreamableHTTP"
+
