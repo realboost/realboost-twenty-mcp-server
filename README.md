@@ -183,3 +183,31 @@ scripts/configure-gh-workflows.sh --force
 Notes:
 - The script sets reasonable defaults and placeholder secrets; replace with real values via .env or --env-file.
 - It is idempotent and will skip already-set values unless --force is used.
+
+
+## Null Platform application registration
+
+Use the helper script to register this repository as an application in Null Platform via the `np` CLI. It parses the namespace_id from a composite string and detects the repo URL from git automatically.
+
+Example:
+
+```bash
+# Provide the composite account string directly or via NULL_ACCOUNT env
+./register.sh "organization=1645150498:account=1710883122:namespace=862325401"
+
+# With options
+./register.sh "$NULL_ACCOUNT" --name "Census MCP" --auto-deploy
+
+# Preview JSON without executing
+./register.sh "$NULL_ACCOUNT" --dry-run
+```
+
+Flags:
+- --name NAME          Override application name (defaults to repo name)
+- --app-path PATH      Optional repository app path (null by default)
+- --auto-deploy        Set auto_deploy_on_creation=true (false by default)
+- --dry-run            Print payload and skip execution
+
+Requirements:
+- `np` CLI installed and authenticated
+- git repository with an `origin` remote
