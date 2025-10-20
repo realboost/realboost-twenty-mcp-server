@@ -64,7 +64,11 @@
       "Bash(./scripts/configure-gh-workflows.sh --force)",
       "Bash(echo \"Exit code from previous command: $?\")",
       "Bash(gh variable list --repo ey-org/ey-ai-art-census-mcp-server --json name,value)",
-      "Bash(gh secret list --repo ey-org/ey-ai-art-census-mcp-server --json name --jq '.[].name')"
+      "Bash(gh secret list --repo ey-org/ey-ai-art-census-mcp-server --json name --jq '.[].name')",
+      "Bash(find:*)",
+      "Bash(cat:*)",
+      "Bash(npm install:*)",
+      "Bash(npm test:*)"
     ],
     "deny": [],
     "ask": []

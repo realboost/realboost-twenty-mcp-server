@@ -63,22 +63,36 @@ fi
 NAMESPACE_ID=$(printf '%s' "$ACCOUNT_STR" | sed -nE 's/.*namespace=([0-9]+).*/\1/p')
 [[ -n "$NAMESPACE_ID" ]] || die "Failed to parse namespace_id from: $ACCOUNT_STR"
 
-# Detect repository_url from git
+# Detect repository_url (canonical web URL used by gh browse)
 require_cmd git
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   die "Not inside a git repository"
 fi
-REMOTE_URL=$(git remote get-url origin 2>/dev/null || true)
-[[ -n "$REMOTE_URL" ]] || die "No git remote named 'origin' found"
-# Normalize to HTTPS URL
-if [[ "$REMOTE_URL" =~ ^git@([^:]+):(.+)$ ]]; then
-  HOST="${BASH_REMATCH[1]}"; PATH_PART="${BASH_REMATCH[2]}"
-  PATH_PART="${PATH_PART%.git}"
-  REPOSITORY_URL="https://$HOST/$PATH_PART"
-elif [[ "$REMOTE_URL" =~ ^https?:// ]]; then
-  REPOSITORY_URL="${REMOTE_URL%.git}"
-else
-  die "Unrecognized git remote URL format: $REMOTE_URL"
+REPOSITORY_URL=""
+# Prefer gh CLI to get the exact website URL
+if command -v gh >/dev/null 2>&1; then
+  if gh repo view --json url >/dev/null 2>&1; then
+    REPOSITORY_URL="$(gh repo view --json url --jq .url 2>/dev/null || true)"
+  fi
+fi
+if [[ -z "$REPOSITORY_URL" ]]; then
+  REMOTE_URL=$(git remote get-url origin 2>/dev/null || true)
+  [[ -n "$REMOTE_URL" ]] || die "No git remote named 'origin' found"
+  # Normalize to HTTPS URL and resolve SSH alias hosts to actual hostname
+  if [[ "$REMOTE_URL" =~ ^git@([^:]+):(.+)$ ]]; then
+    HOST="${BASH_REMATCH[1]}"; PATH_PART="${BASH_REMATCH[2]}"
+    # Resolve SSH alias to real hostname if possible
+    if command -v ssh >/dev/null 2>&1; then
+      RESOLVED_HOST=$(ssh -G "$HOST" 2>/dev/null | grep -E '^hostname ' | awk '{print $2}' || true)
+      if [[ -n "$RESOLVED_HOST" ]]; then HOST="$RESOLVED_HOST"; fi
+    fi
+    PATH_PART="${PATH_PART%.git}"
+    REPOSITORY_URL="https://$HOST/$PATH_PART"
+  elif [[ "$REMOTE_URL" =~ ^https?:// ]]; then
+    REPOSITORY_URL="${REMOTE_URL%.git}"
+  else
+    die "Unrecognized git remote URL format: $REMOTE_URL"
+  fi
 fi
 
 # Default NAME to repo name if not provided
