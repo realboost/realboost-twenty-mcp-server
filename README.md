@@ -140,3 +140,46 @@ This will:
 ```bash
 kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
 ```
+
+
+## CI/CD Setup for GitHub Actions
+
+This repository includes a helper script to configure required GitHub repository Variables and Secrets for the shared EY Fabric workflows used by:
+- .github/workflows/pr-validate-release.yml
+- .github/workflows/release-publish.yml
+
+Prerequisites:
+- GitHub CLI installed and authenticated (gh auth login)
+
+Quick start:
+1. Optionally copy the provided .env.example to .env and fill in values.
+2. Run the script:
+
+```bash
+scripts/configure-gh-workflows.sh
+```
+
+Options:
+- --repo owner/name         Target repository (defaults to current git origin)
+- --env-file <path>         Load values from a custom env file
+- --dry-run                 Preview without applying changes
+- --force                   Overwrite existing variables/secrets
+
+Examples:
+```bash
+# Use detected repo and .env if present
+scripts/configure-gh-workflows.sh
+
+# Specify repo explicitly and custom env
+scripts/configure-gh-workflows.sh --repo yourorg/yourrepo --env-file .env.ci
+
+# Preview changes
+scripts/configure-gh-workflows.sh --dry-run
+
+# Overwrite existing values
+scripts/configure-gh-workflows.sh --force
+```
+
+Notes:
+- The script sets reasonable defaults and placeholder secrets; replace with real values via .env or --env-file.
+- It is idempotent and will skip already-set values unless --force is used.
