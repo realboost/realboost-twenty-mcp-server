@@ -3,19 +3,6 @@ FROM node:lts-alpine
 RUN apk add --no-cache bash curl envsubst ca-certificates && \
     update-ca-certificates
 
-# Install np-agent and ensure it's in the PATH
-RUN curl -k https://cli.nullplatform.com/agent/install.sh | bash; \
-    sleep 3; \
-    if [ -d /root/.local/bin/ ]; then ls -la /root/.local/bin/; fi; \
-    if [ -f /root/.local/bin/np-agent ]; then \
-        cp /root/.local/bin/np-agent /usr/local/bin/ && \
-        chmod +x /usr/local/bin/np-agent && \
-        ls -la /usr/local/bin/np-agent && \
-        echo "np-agent installed successfully to /usr/local/bin/np-agent"; \
-    else \
-        echo "np-agent not found, skipping"; \
-    fi
-
 WORKDIR /usr/src/app
 
 # Copy package files
