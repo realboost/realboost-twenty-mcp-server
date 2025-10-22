@@ -9,7 +9,7 @@ on:
 jobs:
   validate:
     name: Build and test
-    uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-validate.yml@feature/null-platform-release
+    uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-validate.yml@v2
     with:
       node_version: ${{ vars.NODE_VERSION }}
       continue-on-sonar-error: true
@@ -40,6 +40,6 @@ jobs:
     name: Release
     needs: validate
     if: github.event_name == 'push'
-    uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-release.yml@feature/null-platform-release
+    uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-release.yml@v2
     secrets:
       GIT_TOKEN: ${{ secrets.GH_TOKEN }}
