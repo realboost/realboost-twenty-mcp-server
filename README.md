@@ -1,146 +1,127 @@
 # EY AI Art Census MCP Server
 
-A census data MCP (Model Context Protocol) server for EY AI Art.
+## Overview
 
-## Prerequisites
+This repository contains a sample census MCP (Model Context Protocol) server built for the EY AI Art platform. This MCP server provides US Census Bureau data capabilities that can be integrated with AI agents, enabling them to:
 
-- Node.js
-- TypeScript
-- Docker
-- k3d (for local Kubernetes development)
-- kubectl (for deployment)
+1. **Fetch population data** from the US Census Bureau's 2020 Decennial Census
+2. **Query by FIPS state codes** for specific states or all states nationwide
+3. **Access demographic information** for geographic regions through standardized MCP protocols
+4. **Provide location-based census services** using official government data sources
 
-## Available Scripts
+The server follows the Model Context Protocol specification, allowing AI agents to seamlessly integrate census data functionality into their workflows.
 
-### Development
+Though this MCP server can be deployed independently in any K8s environment, it is meant to be deployed on the ART Platform to extend AI agents with census data capabilities. **Before you can deploy and test this MCP server with agents in ART, you must first initialize the platform** by following the setup instructions in the [EY AI ART Runtime](https://github.com/ey-org/ey-ai-art-cli?tab=readme-ov-file#-initialize-the-art-runtime) documentation.
 
-#### `npm run build`
-Compiles TypeScript to JavaScript and makes the output executable.
-```bash
-npm run build
-```
+## Features
 
-#### `npm run mcp`
-Kills any existing processes on ports 6274 and 6277, builds the project, and starts the MCP inspector.
-```bash
-npm run mcp
-```
+- **Census Data Integration**: Real-time population information from the US Census Bureau's 2020 Decennial Census
+- **FIPS Code Support**: Query data using Federal Information Processing Standards state codes
+- **Flexible Queries**: Support for single state, multiple states, or nationwide data retrieval
+- **Official Government Data**: Direct access to authoritative US Census Bureau datasets
+- **MCP Compliance**: Full compatibility with the Model Context Protocol specification
+- **Containerized Deployment**: K8s-ready for easy deployment and scaling
 
-#### `npm run mcp-inspect`
-Opens the MCP inspector in your browser at http://localhost:6274.
-```bash
-npm run mcp-inspect
-```
+## Local Development
 
-### Docker Operations
+### Prerequisites
 
-#### `npm run docker:image-name`
-Displays the Docker image name that will be used (based on package.json name).
-```bash
-npm run docker:image-name
-```
+- Node.js 18+ and npm
+- TypeScript 5.0+
+- Docker Desktop (running)
+- k3d local cluster
+- kubectl v1.20+
+- MCP Inspector (installed via npm)
 
-#### `npm run docker:build`
-Builds the Docker image with the generated name.
-```bash
-npm run docker:build
-```
+### Local Setup
 
-### k3d Development
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/ey-org/ey-ai-art-census-mcp-server.git
+   cd ey-ai-art-census-mcp-server
+   ```
 
-#### `npm run k3d:check`
-Checks if k3d is installed and if the ey-art-cluster is running.
-```bash
-npm run k3d:check
-```
-
-#### `npm run k3d:import`
-Imports the Docker image into the k3d cluster.
-```bash
-npm run k3d:import
-```
-
-#### `npm run build:k3d`
-Complete k3d workflow: checks k3d setup, builds Docker image, imports to cluster.
-```bash
-npm run build:k3d
-```
-
-### Deployment
-
-#### `npm run deploy`
-Deploys the application to Kubernetes using the deployment configuration in the `eya-operator-system` namespace.
-```bash
-npm run deploy
-```
-
-#### `npm run deploy:watch`
-Deploys the application and watches the rollout status in the `eya-operator-system` namespace.
-```bash
-npm run deploy:watch
-```
-
-#### `npm run build:deploy`
-Complete deployment workflow: builds for k3d, then deploys with status monitoring.
-```bash
-npm run build:deploy
-```
-
-### Deployment Verification
-
-After deployment, you can verify the application is running correctly:
-
-```bash
-# Check deployment status
-kubectl get deployment ey-art-census-mcp-server -n eya-operator-system
-
-# Check pod status
-kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
-
-# View pod logs
-kubectl logs -n eya-operator-system -l app=ey-art-census-mcp-server
-
-# Describe deployment for detailed information
-kubectl describe deployment ey-art-census-mcp-server -n eya-operator-system
-```
-
-## Quick Start
-
-1. **Development Setup**:
+2. Install dependencies:
    ```bash
    npm install
+   ```
+
+3. Build the TypeScript project:
+   ```bash
    npm run build
    ```
 
-2. **Start MCP Server**:
+4. Start the MCP server:
    ```bash
    npm run mcp
    ```
 
-3. **Open Inspector** (in another terminal):
+5. Open the MCP Inspector (in another terminal):
    ```bash
    npm run mcp-inspect
    ```
 
-## Deployment Workflow
+The MCP Inspector will open in your browser at http://localhost:6274, allowing you to test and debug the MCP server's tools and capabilities.
 
-For local k3d development:
+### Docker Setup
+
+1. Build the Docker image:
+   ```bash
+   npm run docker:build
+   ```
+
+2. For k3d development, import the image into your cluster:
+   ```bash
+   npm run build:k3d
+   ```
+
+This will check your k3d setup, build the Docker image, and import it into the ey-art-cluster for local development.
+
+## Available Scripts
+
+### Deployment Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm run deploy` | Deploys to Kubernetes using k8s/deployment.yaml |
+| `npm run deploy:watch` | Deploys and watches rollout status in eya-operator-system namespace |
+| `npm run build:deploy` | Complete deployment workflow: build for k3d → deploy → monitor status |
+
+
+## Integrating with AI Agents
+
+Once you have the census MCP server ready, you can integrate it with AI agents using the EY Agent (eya) CLI tool. For detailed instructions on creating and configuring MCP contexts for your agents, please refer to the comprehensive documentation:
+
+**📖 [MCP Context Creation Guide](https://agentruntime.ey.com/docs/mcp/create-mcp-context)**
+
+> **⚠️ Important**: You must be connected to the **EY Connect Tunnel** to access the documentation site above.
+
+## Deployment Verification
+
+After deployment, you can verify the MCP server is running correctly:
+
 ```bash
-npm run build:deploy
+# Check deployment status
+kubectl get deployment ey-art-census-mcp-server -n eya-operator-system
 ```
-
-This will:
-1. Check k3d setup
-2. Build Docker image
-3. Import image to k3d cluster
-4. Deploy to Kubernetes in the `eya-operator-system` namespace
-5. Monitor deployment status
-
-**After deployment, verify with:**
 ```bash
+# Check pod status and logs
 kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
 ```
+```bash
+# Check pod logs
+kubectl logs -n eya-operator-system -l app=ey-art-census-mcp-server
+```
 
+## Test the mcp server in MCP inspector
+
+
+```bash
+# Portforward the MCP server service to access it locally
+kubectl port-forward svc/ey-art-census-mcp-server -n eya-operator-system 3500:80
+```
+
+Use the localhost MCP server URL in the MCP inspector to test the server's capabilities.
 
 ## CI/CD Setup for GitHub Actions
 
@@ -211,3 +192,9 @@ Flags:
 Requirements:
 - `np` CLI installed and authenticated
 - git repository with an `origin` remote
+
+
+## Learn More About ART
+For comprehensive documentation about the Agent Runtime (ART) platform, visit: [ART Docs](https://agentruntime.ey.com/)
+
+> Note: You must be connected to the EY Connect Tunnel to access the documentation site.
