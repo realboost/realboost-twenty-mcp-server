@@ -75,7 +75,15 @@
       "Bash(git checkout:*)",
       "Bash(curl:*)",
       "Bash(node:*)",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "Bash(git log:*)",
+      "Bash(git push:*)",
+      "Bash(gh api:*)",
+      "Bash(while read commit)",
+      "Bash(do echo \"Commit: $commit\")",
+      "Bash(done)",
+      "Bash(gh pr view:*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []
