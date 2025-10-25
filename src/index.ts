@@ -51,6 +51,10 @@ router.get(MCP_ENDPOINT, async (req: Request, res: Response) => {
   await server.handleGetRequest(req, res);
 });
 
+router.get("/health", (req: Request, res: Response) => {
+  res.status(200).json({ status: "ok" });
+});
+
 app.use("/", router);
 
 app.listen(PORT, () => {
