@@ -1,326 +1,339 @@
-import { Server } from "@modelcontextprotocol/sdk/server/index.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+/**
+ * MCP Server
+ *
+ * Orchestrates MCP SDK server with modular components.
+ * Thin layer that delegates to specialized modules for actual work.
+ */
+
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
   Notification,
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
   LoggingMessageNotification,
   ToolListChangedNotification,
   JSONRPCNotification,
   JSONRPCError,
-  InitializeRequestSchema,
-  SetLevelRequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
-import { randomUUID } from "crypto";
-import { Request, Response } from "express";
+} from '@modelcontextprotocol/sdk/types.js';
+import { Request, Response } from 'express';
+import { randomUUID } from 'crypto';
 
-const SESSION_ID_HEADER_NAME = "mcp-session-id";
-const JSON_RPC = "2.0";
-const CENSUS_API_BASE = "https://api.census.gov/data/2020/dec/pl";
+// Application layer
+import { setupMcpHandlers } from './application/mcp-handlers.js';
+import { ToolRegistry, createToolRegistry } from './application/tools/tool-registry.js';
+import {
+  PopulationTool,
+  createPopulationTool,
+  getPopulationToolDefinition,
+} from './application/tools/population-tool.js';
 
-// Helper function for making Census API requests
-async function makeCensusRequest<T>(url: string): Promise<T | null> {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    return (await response.json()) as T;
-  } catch (error) {
-    console.error("Error making Census request:", error);
-    return null;
-  }
-}
+// Infrastructure layer
+import { ILogger, createLogger } from './infrastructure/logging/logger.js';
+import {
+  SessionManager,
+  createSessionManager,
+} from './infrastructure/http/session-manager.js';
+import {
+  RequestValidator,
+  createRequestValidator,
+} from './infrastructure/http/request-validator.js';
+import {
+  ICensusApiClient,
+  createCensusApiClient,
+} from './infrastructure/clients/census-api-client.js';
 
-type CensusResponse = string[][];
+/**
+ * Constants
+ */
+const SESSION_ID_HEADER_NAME = 'mcp-session-id';
+const JSON_RPC = '2.0';
+const TOOL_REFRESH_INTERVAL_MS = 5000;
 
+/**
+ * MCP Server orchestrator
+ *
+ * Coordinates all modular components to provide MCP server functionality.
+ */
 export class MCPServer {
-  server: Server;
+  // Core MCP SDK server
+  private readonly server: Server;
 
-  // to support multiple simultaneous connections
-  transports: { [sessionId: string]: StreamableHTTPServerTransport } = {};
+  // Application layer components
+  private readonly toolRegistry: ToolRegistry;
+  private readonly populationTool: PopulationTool;
 
-  private toolInterval: NodeJS.Timeout | undefined;
-  private getPopulationToolName = "get-population";
+  // Infrastructure layer components
+  private readonly logger: ILogger;
+  private readonly sessionManager: SessionManager;
+  private readonly requestValidator: RequestValidator;
+  private readonly censusApiClient: ICensusApiClient;
+
+  // Runtime state
+  private toolRefreshInterval: NodeJS.Timeout | undefined;
 
   constructor(server: Server) {
     this.server = server;
-    this.setupTools();
+
+    // Initialize infrastructure
+    this.logger = createLogger('mcp-server');
+    this.sessionManager = createSessionManager(this.logger);
+    this.requestValidator = createRequestValidator(this.logger);
+    this.censusApiClient = createCensusApiClient(this.logger);
+
+    // Initialize application layer
+    this.toolRegistry = createToolRegistry(this.logger);
+    this.populationTool = createPopulationTool(this.censusApiClient, this.logger);
+
+    // Setup MCP protocol handlers
+    this.initialize();
+
+    this.logger.info('MCP Server initialized successfully');
   }
 
-  async handleGetRequest(req: Request, res: Response) {
-    // if server does not offer an SSE stream at this endpoint.
-    // res.status(405).set('Allow', 'POST').send('Method Not Allowed')
-
-    const sessionId = req.headers["mcp-session-id"] as string | undefined;
-    if (!sessionId || !this.transports[sessionId]) {
-      res
-        .status(400)
-        .json(
-          this.createErrorResponse("Bad Request: invalid session ID or method.")
-        );
-      return;
-    }
-
-    console.log(`Establishing SSE stream for session ${sessionId}`);
-    const transport = this.transports[sessionId];
-    await transport.handleRequest(req, res);
-    await this.streamMessages(transport);
-
-    return;
-  }
-
-  async handlePostRequest(req: Request, res: Response) {
-    const sessionId = req.headers[SESSION_ID_HEADER_NAME] as string | undefined;
-    let transport: StreamableHTTPServerTransport;
-
-    try {
-      // reuse existing transport
-      if (sessionId && this.transports[sessionId]) {
-        transport = this.transports[sessionId];
-        await transport.handleRequest(req, res, req.body);
-        return;
-      }
-
-      // create new transport
-      if (!sessionId && this.isInitializeRequest(req.body)) {
-        const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => randomUUID(),
-        });
-
-        await this.server.connect(transport);
-        await transport.handleRequest(req, res, req.body);
-
-        // session ID will only be available (if in not Stateless-Mode)
-        // after handling the first request
-        const sessionId = transport.sessionId;
-        if (sessionId) {
-          this.transports[sessionId] = transport;
-        }
-
-        return;
-      }
-
-      res
-        .status(400)
-        .json(
-          this.createErrorResponse("Bad Request: invalid session ID or method.")
-        );
-      return;
-    } catch (error) {
-      console.error("Error handling MCP request:", error);
-      res.status(500).json(this.createErrorResponse("Internal server error."));
-      return;
-    }
-  }
-
-  async cleanup() {
-    this.toolInterval?.close();
-    await this.server.close();
-  }
-
-  private setupTools() {
-    // Define available tools
-    const setToolSchema = () =>
-      this.server.setRequestHandler(ListToolsRequestSchema, async () => {
-        const getPopulationTool = {
-          name: this.getPopulationToolName,
-          description:
-            "Get population data for US states by FIPS state code. Pass an array of state codes (e.g., [1, 6, 36] for Alabama, California, New York) or use [0] to get all states.",
-          inputSchema: {
-            type: "object",
-            properties: {
-              states: {
-                type: "array",
-                items: {
-                  type: "number",
-                },
-                description:
-                  "Array of FIPS state codes (e.g., [1, 6, 36]). Use [0] for all states.",
-              },
-            },
-            required: ["states"],
-          },
-        };
-
-        return {
-          tools: [getPopulationTool],
-        };
-      });
-
-    setToolSchema();
-
-    // set tools dynamically, changing 5 second
-    this.toolInterval = setInterval(async () => {
-      setToolSchema();
-      // to notify client that the tool changed
-      Object.values(this.transports).forEach((transport) => {
-        const notification: ToolListChangedNotification = {
-          method: "notifications/tools/list_changed",
-        };
-        this.sendNotification(transport, notification);
-      });
-    }, 5000);
-
-    // handle tool calls
-    this.server.setRequestHandler(
-      CallToolRequestSchema,
-      async (request, extra) => {
-        const args = request.params.arguments;
-        const toolName = request.params.name;
-        console.log("Received request for tool with argument:", toolName, args);
-
-        if (!args) {
-          throw new Error("arguments undefined");
-        }
-
-        if (!toolName) {
-          throw new Error("tool name undefined");
-        }
-
-        if (toolName === this.getPopulationToolName) {
-          const states = args.states as number[];
-
-          // Determine the state query string
-          let stateQuery = "*";
-          if (states && states.length > 0 && states[0] !== 0) {
-            stateQuery = states.join(",");
-          }
-
-          const censusUrl = `${CENSUS_API_BASE}?get=NAME,P1_001N&for=state:${stateQuery}`;
-          const censusData = await makeCensusRequest<CensusResponse>(censusUrl);
-
-          if (!censusData) {
-            return {
-              content: [
-                {
-                  type: "text",
-                  text: "Failed to retrieve census data",
-                },
-              ],
-            };
-          }
-
-          if (censusData.length === 0) {
-            return {
-              content: [
-                {
-                  type: "text",
-                  text: "No census data available",
-                },
-              ],
-            };
-          }
-
-          // Format the census data - first row is headers
-          const headers = censusData[0];
-          const rows = censusData.slice(1);
-
-          let formattedData = `Census Population Data:\n\n`;
-          formattedData += `${headers.join("\t")}\n`;
-          formattedData += "---\n";
-
-          for (const row of rows) {
-            formattedData += `${row.join("\t")}\n`;
-          }
-
-          return {
-            content: [
-              {
-                type: "text",
-                text: formattedData,
-              },
-            ],
-          };
-        }
-
-        throw new Error("Tool not found");
-      }
+  /**
+   * Initialize MCP server with handlers and tools
+   */
+  private initialize(): void {
+    // Register tools
+    this.toolRegistry.register(
+      getPopulationToolDefinition(),
+      (args) => this.populationTool.execute(args)
     );
 
-    // Handle logging/setLevel requests
-    this.server.setRequestHandler(SetLevelRequestSchema, async (request) => {
-      console.log(`Setting logging level to: ${request.params.level}`);
-      return {};
+    // Setup MCP request handlers
+    setupMcpHandlers(this.server, this.toolRegistry, this.logger);
+
+    // Start tool refresh interval
+    this.startToolRefresh();
+  }
+
+  /**
+   * Start periodic tool refresh notifications
+   */
+  private startToolRefresh(): void {
+    this.toolRefreshInterval = setInterval(() => {
+      this.notifyToolListChanged();
+    }, TOOL_REFRESH_INTERVAL_MS);
+
+    this.logger.debug('Tool refresh interval started', {
+      intervalMs: TOOL_REFRESH_INTERVAL_MS,
     });
   }
 
-  // send message streaming message every second
-  private async streamMessages(transport: StreamableHTTPServerTransport) {
+  /**
+   * Notify all sessions that tool list has changed
+   */
+  private notifyToolListChanged(): void {
+    const transports = this.sessionManager.getAllTransports();
+
+    if (transports.length === 0) {
+      return;
+    }
+
+    const notification: ToolListChangedNotification = {
+      method: 'notifications/tools/list_changed',
+    };
+
+    transports.forEach((transport) => {
+      this.sendNotification(transport, notification).catch((error) => {
+        this.logger.error('Failed to send tool list changed notification', error);
+      });
+    });
+
+    this.logger.debug('Tool list changed notification sent', {
+      sessionCount: transports.length,
+    });
+  }
+
+  /**
+   * Handle HTTP GET requests (SSE streams)
+   */
+  async handleGetRequest(req: Request, res: Response): Promise<void> {
+    const sessionId = req.headers[SESSION_ID_HEADER_NAME] as string | undefined;
+
+    this.logger.debug('Handling GET request', { sessionId });
+
+    // Validate session
+    const validation = this.requestValidator.validateSessionId(sessionId);
+    if (!validation.valid) {
+      this.logger.warn('Invalid session ID in GET request', {
+        error: validation.error,
+      });
+
+      res
+        .status(400)
+        .json(this.createErrorResponse('Bad Request: invalid session ID'));
+      return;
+    }
+
+    const transport = this.sessionManager.get(sessionId!);
+    if (!transport) {
+      this.logger.warn('Session not found', { sessionId });
+
+      res
+        .status(400)
+        .json(this.createErrorResponse('Bad Request: session not found'));
+      return;
+    }
+
+    this.logger.info('Establishing SSE stream', { sessionId });
+
+    await transport.handleRequest(req, res);
+    await this.streamMessages(transport);
+  }
+
+  /**
+   * Handle HTTP POST requests (initialize and standard requests)
+   */
+  async handlePostRequest(req: Request, res: Response): Promise<void> {
+    const sessionId = req.headers[SESSION_ID_HEADER_NAME] as string | undefined;
+
+    this.logger.debug('Handling POST request', {
+      sessionId,
+      hasBody: !!req.body,
+    });
+
     try {
-      // based on LoggingMessageNotificationSchema to trigger setNotificationHandler on client
-      const message: LoggingMessageNotification = {
-        method: "notifications/message",
-        params: { level: "info", data: "SSE Connection established" },
+      // Handle existing session
+      if (sessionId && this.sessionManager.has(sessionId)) {
+        const transport = this.sessionManager.get(sessionId)!;
+        await transport.handleRequest(req, res, req.body);
+        return;
+      }
+
+      // Handle new session (initialize request)
+      if (!sessionId && this.requestValidator.isInitializeRequest(req.body)) {
+        this.logger.info('Creating new session');
+
+        const transport = this.sessionManager.createTransport();
+        await this.server.connect(transport);
+        await transport.handleRequest(req, res, req.body);
+
+        // Store transport if session was created
+        if (transport.sessionId) {
+          this.sessionManager.store(transport.sessionId, transport);
+          this.logger.info('New session created', {
+            sessionId: transport.sessionId,
+          });
+        }
+
+        return;
+      }
+
+      // Invalid request
+      this.logger.warn('Invalid POST request', {
+        sessionId,
+        isInitialize: this.requestValidator.isInitializeRequest(req.body),
+      });
+
+      res
+        .status(400)
+        .json(this.createErrorResponse('Bad Request: invalid session ID or method'));
+    } catch (error) {
+      this.logger.error(
+        'Error handling POST request',
+        error instanceof Error ? error : new Error(String(error))
+      );
+
+      res.status(500).json(this.createErrorResponse('Internal server error'));
+    }
+  }
+
+  /**
+   * Check if server is healthy
+   */
+  isHealthy(): boolean {
+    return this.toolRefreshInterval !== undefined;
+  }
+
+  /**
+   * Cleanup server resources
+   */
+  async cleanup(): Promise<void> {
+    this.logger.info('Cleaning up MCP server');
+
+    if (this.toolRefreshInterval) {
+      clearInterval(this.toolRefreshInterval);
+      this.toolRefreshInterval = undefined;
+    }
+
+    this.sessionManager.clear();
+    await this.server.close();
+
+    this.logger.info('MCP server cleanup complete');
+  }
+
+  /**
+   * Stream messages to a transport (demo functionality)
+   */
+  private async streamMessages(transport: any): Promise<void> {
+    try {
+      const initialMessage: LoggingMessageNotification = {
+        method: 'notifications/message',
+        params: { level: 'info', data: 'SSE Connection established' },
       };
 
-      this.sendNotification(transport, message);
+      await this.sendNotification(transport, initialMessage);
 
       let messageCount = 0;
-
       const interval = setInterval(async () => {
         messageCount++;
 
-        const data = `Message ${messageCount} at ${new Date().toISOString()}`;
-
         const message: LoggingMessageNotification = {
-          method: "notifications/message",
-          params: { level: "info", data: data },
+          method: 'notifications/message',
+          params: {
+            level: 'info',
+            data: `Message ${messageCount} at ${new Date().toISOString()}`,
+          },
         };
 
         try {
-          this.sendNotification(transport, message);
+          await this.sendNotification(transport, message);
 
           if (messageCount === 2) {
             clearInterval(interval);
 
-            const message: LoggingMessageNotification = {
-              method: "notifications/message",
-              params: { level: "info", data: "Streaming complete!" },
+            const finalMessage: LoggingMessageNotification = {
+              method: 'notifications/message',
+              params: { level: 'info', data: 'Streaming complete!' },
             };
 
-            this.sendNotification(transport, message);
+            await this.sendNotification(transport, finalMessage);
           }
         } catch (error) {
-          console.error("Error sending message:", error);
+          this.logger.error('Error streaming message', error as Error);
           clearInterval(interval);
         }
       }, 1000);
     } catch (error) {
-      console.error("Error sending message:", error);
+      this.logger.error('Error in streamMessages', error as Error);
     }
   }
 
+  /**
+   * Send notification to transport
+   */
   private async sendNotification(
-    transport: StreamableHTTPServerTransport,
+    transport: any,
     notification: Notification
-  ) {
-    const rpcNotificaiton: JSONRPCNotification = {
+  ): Promise<void> {
+    const rpcNotification: JSONRPCNotification = {
       ...notification,
       jsonrpc: JSON_RPC,
     };
-    await transport.send(rpcNotificaiton);
+
+    await transport.send(rpcNotification);
   }
 
+  /**
+   * Create JSON-RPC error response
+   */
   private createErrorResponse(message: string): JSONRPCError {
     return {
-      jsonrpc: "2.0",
+      jsonrpc: JSON_RPC,
       error: {
         code: -32000,
-        message: message,
+        message,
       },
       id: randomUUID(),
     };
-  }
-
-  private isInitializeRequest(body: any): boolean {
-    const isInitial = (data: any) => {
-      const result = InitializeRequestSchema.safeParse(data);
-      return result.success;
-    };
-    if (Array.isArray(body)) {
-      return body.some((request) => isInitial(request));
-    }
-    return isInitial(body);
   }
 }

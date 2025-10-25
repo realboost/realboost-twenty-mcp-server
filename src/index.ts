@@ -40,6 +40,23 @@ app.use(express.json());
 
 const router = express.Router();
 
+// Health check endpoint
+router.get("/health", (req: Request, res: Response) => {
+  const healthCheck = {
+    status: "healthy",
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    service: "mcp-server",
+    version: "1.0.0",
+    checks: {
+      server: server.isHealthy() ? "ok" : "degraded"
+    }
+  };
+
+  const httpStatus = healthCheck.checks.server === "ok" ? 200 : 503;
+  res.status(httpStatus).json(healthCheck);
+});
+
 // single endpoint for the client to send messages to
 const MCP_ENDPOINT = "/mcp";
 

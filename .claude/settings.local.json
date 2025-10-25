@@ -68,7 +68,14 @@
       "Bash(find:*)",
       "Bash(cat:*)",
       "Bash(npm install:*)",
-      "Bash(npm test:*)"
+      "Bash(npm test:*)",
+      "Bash(git restore:*)",
+      "Bash(git rm:*)",
+      "Bash(rm:*)",
+      "Bash(git checkout:*)",
+      "Bash(curl:*)",
+      "Bash(node:*)",
+      "Bash(python3:*)"
     ],
     "deny": [],
     "ask": []

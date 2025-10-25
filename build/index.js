@@ -2,9 +2,9 @@
 import express from "express";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { MCPServer } from "./server.js";
-// Default port
-let PORT = 8123;
-// Parse command-line arguments for --port=XXXX
+// Default port - check environment variable first, then command-line args
+let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+// Parse command-line arguments for --port=XXXX (overrides environment variable)
 for (let i = 2; i < process.argv.length; i++) {
     const arg = process.argv[i];
     if (arg.startsWith("--port=")) {
@@ -30,6 +30,21 @@ const server = new MCPServer(new Server({
 const app = express();
 app.use(express.json());
 const router = express.Router();
+// Health check endpoint
+router.get("/health", (req, res) => {
+    const healthCheck = {
+        status: "healthy",
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        service: "mcp-server",
+        version: "1.0.0",
+        checks: {
+            server: server.isHealthy() ? "ok" : "degraded"
+        }
+    };
+    const httpStatus = healthCheck.checks.server === "ok" ? 200 : 503;
+    res.status(httpStatus).json(healthCheck);
+});
 // single endpoint for the client to send messages to
 const MCP_ENDPOINT = "/mcp";
 router.post(MCP_ENDPOINT, async (req, res) => {

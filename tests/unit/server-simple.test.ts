@@ -33,11 +33,11 @@ describe('MCPServer Basic Tests', () => {
   describe('Initialization', () => {
     it('should create MCPServer instance', () => {
       expect(mcpServer).toBeDefined();
-      expect(mcpServer.server).toBe(mockServer);
+      expect(mcpServer).toBeInstanceOf(MCPServer);
     });
 
-    it('should initialize with empty transports', () => {
-      expect(mcpServer.transports).toEqual({});
+    it('should be healthy after initialization', () => {
+      expect(mcpServer.isHealthy()).toBe(true);
     });
   });
 
