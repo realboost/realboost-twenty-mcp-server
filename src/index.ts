@@ -4,7 +4,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { MCPServer } from "./server.js";
 
 // Default port - check environment variable first, then command-line args
-let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8080;
 
 // Parse command-line arguments for --port=XXXX (overrides environment variable)
 for (let i = 2; i < process.argv.length; i++) {
