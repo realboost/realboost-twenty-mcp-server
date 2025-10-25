@@ -40,6 +40,84 @@ app.use(express.json());
 
 const router = express.Router();
 
+// Landing page with MCP connection instructions
+router.get("/", (req: Request, res: Response) => {
+  const host = req.get('host') || `localhost:${PORT}`;
+  const protocol = req.protocol;
+
+  res.send(`
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCP Server</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 0 20px;
+      line-height: 1.6;
+    }
+    h1 { margin-top: 0; }
+    h2 { margin-top: 30px; border-bottom: 1px solid #ccc; padding-bottom: 5px; }
+    pre {
+      background: #f5f5f5;
+      padding: 15px;
+      border: 1px solid #ddd;
+      overflow-x: auto;
+    }
+    code { font-family: monospace; }
+  </style>
+</head>
+<body>
+  <h1>MCP Server</h1>
+  <p>Server running at <strong>${protocol}://${host}</strong></p>
+
+  <h2>Endpoints</h2>
+  <ul>
+    <li><strong>${protocol}://${host}/mcp</strong> - MCP protocol endpoint</li>
+    <li><strong>${protocol}://${host}/health</strong> - Health check</li>
+  </ul>
+
+  <h2>Connect with Claude Desktop</h2>
+  <p>Add to <code>claude_desktop_config.json</code>:</p>
+  <pre>{
+  "mcpServers": {
+    "census": {
+      "url": "${protocol}://${host}/mcp"
+    }
+  }
+}</pre>
+
+  <h2>Connect with MCP Inspector</h2>
+  <pre>npx @modelcontextprotocol/inspector --transport http --server-url ${protocol}://${host}/mcp</pre>
+
+  <h2>Available Tools</h2>
+  <ul>
+    <li><strong>get-population</strong> - Get US Census population data by state code</li>
+  </ul>
+
+  <h2>Example Request</h2>
+  <pre>curl -X POST ${protocol}://${host}/mcp \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2024-11-05",
+      "capabilities": {},
+      "clientInfo": {"name": "test", "version": "1.0.0"}
+    }
+  }'</pre>
+</body>
+</html>
+  `);
+});
+
 // Health check endpoint
 router.get("/health", (req: Request, res: Response) => {
   const healthCheck = {
