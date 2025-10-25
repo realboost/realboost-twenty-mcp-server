@@ -52,11 +52,16 @@ export function getPopulationToolDefinition(): ToolDefinition {
     $refStrategy: 'none',
   });
 
+  // Extract the actual object schema from the definitions
+  // zodToJsonSchema returns a root schema with $ref and definitions
+  // MCP expects the inputSchema to be the actual object schema
+  const actualSchema = (jsonSchema as any).definitions?.PopulationToolInput || jsonSchema;
+
   return {
     name: POPULATION_TOOL_NAME,
     description:
       'Get population data for US states by FIPS state code. Pass an array of state codes (e.g., [1, 6, 36] for Alabama, California, New York) or use [0] to get all states.',
-    inputSchema: jsonSchema as ToolDefinition['inputSchema'],
+    inputSchema: actualSchema as ToolDefinition['inputSchema'],
   };
 }
 

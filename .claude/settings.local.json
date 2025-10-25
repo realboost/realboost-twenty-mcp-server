@@ -83,7 +83,13 @@
       "Bash(do echo \"Commit: $commit\")",
       "Bash(done)",
       "Bash(gh pr view:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(lsof:*)",
+      "Read(//private/tmp/**)",
+      "Bash(chmod:*)",
+      "Bash(/tmp/test-mcp.sh:*)",
+      "Bash(kill:*)"
     ],
     "deny": [],
     "ask": []

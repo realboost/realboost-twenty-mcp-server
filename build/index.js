@@ -3,7 +3,7 @@ import express from "express";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { MCPServer } from "./server.js";
 // Default port - check environment variable first, then command-line args
-let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8080;
 // Parse command-line arguments for --port=XXXX (overrides environment variable)
 for (let i = 2; i < process.argv.length; i++) {
     const arg = process.argv[i];
@@ -52,6 +52,9 @@ router.post(MCP_ENDPOINT, async (req, res) => {
 });
 router.get(MCP_ENDPOINT, async (req, res) => {
     await server.handleGetRequest(req, res);
+});
+router.get("/health", (req, res) => {
+    res.status(200).json({ status: "ok" });
 });
 app.use("/", router);
 app.listen(PORT, () => {
