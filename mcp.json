@@ -3,14 +3,14 @@
         "local-mcp": {
             "command": "node",
             "args": [
-                "/usr/src/app/index_cmd.js"
+                "/mcp/index.js"
             ]
         },
         "local-mcp-debug": {
             "command": "node",
             "args": [
                 "--inspect",
-                "/usr/src/app/index_cmd.js"
+                "/mcp/index.js"
             ]
         }
     }
