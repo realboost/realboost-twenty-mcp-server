@@ -1,0 +1,18 @@
+name: Initial Release Creation
+
+on:
+  workflow_dispatch
+
+jobs:
+  Initial-Release-Creation:
+    name: Initial Release Creation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Push Release Creation
+        uses: eypoc/action-standard-modular-workflow-dotnet/.github/actions/version-bump/push-release-creation@master
+        with:
+          project_name: ${{ vars.PROJECT_NAME }}
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          github_run: ${{ github.run_number }}
+
+          github_run_attempt: ${{ github.run_attempt }}
