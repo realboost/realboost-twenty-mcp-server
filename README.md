@@ -1,8 +1,8 @@
-# EY AI Art Census MCP Server
+# EY.ai Art MCP Server Starter Kit Census Data (NodeJS)
 
 ## Overview
 
-This repository contains a sample census MCP (Model Context Protocol) server built for the EY AI Art platform. This MCP server provides US Census Bureau data capabilities that can be integrated with AI agents, enabling them to:
+This repository contains a sample census MCP (Model Context Protocol) server built for the EY.ai ART Runtime. This MCP server provides US Census Bureau data capabilities that can be integrated with AI agents, enabling them to:
 
 1. **Fetch population data** from the US Census Bureau's 2020 Decennial Census
 2. **Query by FIPS state codes** for specific states or all states nationwide

@@ -36,6 +36,21 @@ const server = new MCPServer(
 );
 
 const app = express();
+
+// Enable CORS for MCP Inspector
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Accept, mcp-session-id');
+  res.header('Access-Control-Expose-Headers', 'mcp-session-id');
+
+  // Handle preflight requests
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
 app.use(express.json());
 
 const router = express.Router();
