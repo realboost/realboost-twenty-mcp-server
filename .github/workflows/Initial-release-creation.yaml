@@ -36,7 +36,6 @@ jobs:
   release:
     name: Release
     needs: validate
-    if: github.event_name == 'push'
     uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-release.yml@v2
     secrets:
       GIT_TOKEN: ${{ secrets.GH_TOKEN }}

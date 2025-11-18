@@ -7,7 +7,16 @@ on:
     branches: ['main', 'master']
 
 jobs:
+  not-configured:
+    if: vars.FABRIC_APPLICATION_ID == ''
+    name: Not configured
+    runs-on: ubuntu-latest
+
+    steps:
+      - run: echo "Fabric Application ID not found."
+
   validate:
+    if: vars.FABRIC_APPLICATION_ID != ''
     name: Build and test
     uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-validate.yml@v2
     with:
