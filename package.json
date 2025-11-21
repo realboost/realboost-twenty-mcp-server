@@ -12,7 +12,7 @@
     "prepack": "npm run build",
     "pack": "ncc build",
     "start": "node build/index.js",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
@@ -43,19 +43,19 @@
     "build"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.11.4",
+    "@modelcontextprotocol/sdk": "^1.22.0",
     "express": "^5.1.0"
   },
   "devDependencies": {
-    "@types/express": "^5.0.1",
-    "@types/node": "^22.14.0",
+    "@types/express": "^5.0.5",
+    "@types/node": "^24.10.1",
     "@types/supertest": "^6.0.3",
     "@vercel/ncc": "^0.38.4",
-    "@vitest/coverage-v8": "^3.2.4",
-    "@vitest/ui": "^3.2.4",
-    "happy-dom": "^20.0.7",
+    "@vitest/coverage-v8": "^4.0.12",
+    "@vitest/ui": "^4.0.12",
+    "happy-dom": "^20.0.10",
     "supertest": "^7.1.4",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.12"
   }
 }
