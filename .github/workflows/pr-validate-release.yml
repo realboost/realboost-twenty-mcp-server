@@ -45,9 +45,18 @@ jobs:
       INFOSEC_CONNECTIONKEY: ${{ secrets.INFOSEC_CONNECTIONKEY }}
       GH_TOKEN: ${{ secrets.GH_TOKEN }}
 
+  check:
+    name: Check
+    needs: validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check
+        run: echo "All checks passed"
+
   release:
     name: Release
-    needs: validate
+    needs: check
     if: github.event_name == 'push'
     uses: ey-fabric/fabric-workflow-shared/.github/workflows/workflow_javascript-release.yml@v2
     secrets:
