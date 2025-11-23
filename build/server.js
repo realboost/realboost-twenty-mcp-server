@@ -144,6 +144,10 @@ export class MCPServer {
                 this.logger.info('Creating new session');
                 const transport = this.sessionManager.createTransport();
                 await this.server.connect(transport);
+                // Set session ID header before handling request
+                if (transport.sessionId) {
+                    res.setHeader(SESSION_ID_HEADER_NAME, transport.sessionId);
+                }
                 await transport.handleRequest(req, res, req.body);
                 // Store transport if session was created
                 if (transport.sessionId) {
@@ -173,6 +177,12 @@ export class MCPServer {
      */
     isHealthy() {
         return this.toolRefreshInterval !== undefined;
+    }
+    /**
+     * Get all registered tool definitions
+     */
+    getToolDefinitions() {
+        return this.toolRegistry.getToolDefinitions();
     }
     /**
      * Cleanup server resources

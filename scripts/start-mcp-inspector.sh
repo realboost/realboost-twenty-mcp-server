@@ -13,7 +13,7 @@ TMPFILE=$(mktemp)
 # Start Inspector in background and capture output
 DANGEROUSLY_OMIT_AUTH=true npx @modelcontextprotocol/inspector \
   --transport http \
-  --server-url http://localhost:8123/mcp \
+  --server-url http://localhost:5008/mcp \
   > "$TMPFILE" 2>&1 &
 
 INSPECTOR_PID=$!
@@ -28,12 +28,12 @@ TOKEN=$(grep -o 'Session token: [a-f0-9]*' "$TMPFILE" 2>/dev/null | head -1 | cu
 # Build URL with token if available
 if [ -n "$TOKEN" ]; then
   echo "Session token found: $TOKEN"
-  URL="http://localhost:6274/?MCP_PROXY_AUTH_TOKEN=$TOKEN&transport=streamable-http&url=http://localhost:8123/mcp"
+  URL="http://localhost:6274/?MCP_PROXY_AUTH_TOKEN=$TOKEN&transport=streamable-http&url=http://localhost:5008/mcp"
 else
   echo "No session token found (auth is disabled)"
   # When auth is disabled, provide a dummy token to satisfy the UI
   DUMMY_TOKEN="disabled"
-  URL="http://localhost:6274/?MCP_PROXY_AUTH_TOKEN=$DUMMY_TOKEN&transport=streamable-http&url=http://localhost:8123/mcp"
+  URL="http://localhost:6274/?MCP_PROXY_AUTH_TOKEN=$DUMMY_TOKEN&transport=streamable-http&url=http://localhost:5008/mcp"
 fi
 
 # Display the captured output for debugging

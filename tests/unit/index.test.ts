@@ -28,12 +28,12 @@ describe('Express Server Bootstrap (index.ts)', () => {
   });
 
   describe('Port Configuration', () => {
-    it('should use default port 8123 when no PORT env var or CLI arg', () => {
+    it('should use default port 5008 when no PORT env var or CLI arg', () => {
       delete process.env.PORT;
       process.argv = ['node', 'index.js'];
 
       // Parse port logic from index.ts
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -45,14 +45,14 @@ describe('Express Server Bootstrap (index.ts)', () => {
         }
       }
 
-      expect(PORT).toBe(8123);
+      expect(PORT).toBe(5008);
     });
 
     it('should use PORT environment variable when set', () => {
       process.env.PORT = '9000';
       process.argv = ['node', 'index.js'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -71,7 +71,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
       delete process.env.PORT;
       process.argv = ['node', 'index.js', '--port=7000'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -90,7 +90,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
       process.env.PORT = '9000';
       process.argv = ['node', 'index.js', '--port=7000'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -108,7 +108,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle invalid port value in CLI argument', () => {
       process.argv = ['node', 'index.js', '--port=invalid'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
       let shouldExit = false;
 
       for (let i = 2; i < process.argv.length; i++) {
@@ -124,7 +124,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
         }
       }
 
-      expect(PORT).toBe(8123); // Should remain at default
+      expect(PORT).toBe(5008); // Should remain at default
       expect(shouldExit).toBe(true);
     });
 
@@ -140,7 +140,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle multiple CLI arguments', () => {
       process.argv = ['node', 'index.js', '--verbose', '--port=5000', '--debug'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -158,7 +158,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle port=0 (random port assignment)', () => {
       process.argv = ['node', 'index.js', '--port=0'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -176,7 +176,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle very large port numbers', () => {
       process.argv = ['node', 'index.js', '--port=65535'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -194,7 +194,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should ignore malformed --port arguments', () => {
       process.argv = ['node', 'index.js', '--port', '5000']; // Missing '='
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -206,7 +206,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
         }
       }
 
-      expect(PORT).toBe(8123); // Should use default
+      expect(PORT).toBe(5008); // Should use default
     });
   });
 
@@ -223,7 +223,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle negative port numbers as invalid', () => {
       process.argv = ['node', 'index.js', '--port=-100'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -243,7 +243,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle floating point port numbers (truncates)', () => {
       process.argv = ['node', 'index.js', '--port=8080.5'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -271,7 +271,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle invalid PORT environment variable', () => {
       process.env.PORT = 'not-a-number';
 
-      const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       expect(isNaN(PORT)).toBe(true);
       // In production code, you might want to fall back to default
@@ -280,10 +280,10 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle empty PORT environment variable', () => {
       process.env.PORT = '';
 
-      const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       // Empty string is falsy, so should use default
-      expect(PORT).toBe(8123);
+      expect(PORT).toBe(5008);
     });
 
     it('should handle PORT=0', () => {
@@ -336,7 +336,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle multiple --port arguments (use last)', () => {
       process.argv = ['node', 'index.js', '--port=5000', '--port=6000'];
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];
@@ -361,7 +361,7 @@ describe('Express Server Bootstrap (index.ts)', () => {
     it('should handle hexadecimal port values', () => {
       process.argv = ['node', 'index.js', '--port=0x1F90']; // 8080 in hex
 
-      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 8123;
+      let PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5008;
 
       for (let i = 2; i < process.argv.length; i++) {
         const arg = process.argv[i];

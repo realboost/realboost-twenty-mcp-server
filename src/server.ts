@@ -205,6 +205,12 @@ export class MCPServer {
 
         const transport = this.sessionManager.createTransport();
         await this.server.connect(transport);
+        
+        // Set session ID header before handling request
+        if (transport.sessionId) {
+          res.setHeader(SESSION_ID_HEADER_NAME, transport.sessionId);
+        }
+        
         await transport.handleRequest(req, res, req.body);
 
         // Store transport if session was created
@@ -242,6 +248,13 @@ export class MCPServer {
    */
   isHealthy(): boolean {
     return this.toolRefreshInterval !== undefined;
+  }
+
+  /**
+   * Get all registered tool definitions
+   */
+  getToolDefinitions(): ReadonlyArray<any> {
+    return this.toolRegistry.getToolDefinitions();
   }
 
   /**

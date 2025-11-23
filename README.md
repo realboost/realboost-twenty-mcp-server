@@ -65,15 +65,47 @@ The MCP Inspector will open in your browser at http://localhost:6274, allowing y
 
 ### Docker Setup
 
+#### Port Configuration
+- **Internal Container Port**: 8080 (configured in Dockerfile)
+- **External Host Port**: 5008 (mapped via Docker port binding)
+- **Port Mapping**: `-p 5008:8080` maps external port 5008 to internal port 8080
+
+#### Docker Commands
+
 1. Build the Docker image:
    ```bash
-   npm run docker:build
+   npm run docker-build
    ```
 
-2. For k3d development, import the image into your cluster:
+2. Run the Docker container:
    ```bash
-   npm run build:k3d
+   npm run docker-run
    ```
+   This runs the container in detached mode with port mapping `5008:8080`.
+
+3. Stop the Docker container:
+   ```bash
+   npm run docker-stop
+   ```
+
+4. Access the running server:
+   ```bash
+   # MCP Server home page
+   open http://localhost:5008/
+   
+   # MCP protocol endpoint
+   curl http://localhost:5008/mcp
+   
+   # Health check
+   curl http://localhost:5008/health
+   ```
+
+#### For k3d Development
+
+Import the image into your k3d cluster:
+```bash
+npm run build:k3d
+```
 
 This will check your k3d setup, build the Docker image, and import it into the ey-art-cluster for local development.
 
@@ -198,3 +230,15 @@ Requirements:
 For comprehensive documentation about the Agent Runtime (ART) platform, visit: [ART Docs](https://agentruntime.ey.com/)
 
 > Note: You must be connected to the EY Connect Tunnel to access the documentation site.
+
+## License
+
+Copyright © 2025 Ernst & Young LLP. All Rights Reserved.
+
+This software and associated documentation files (the "Software") are the proprietary information of Ernst & Young LLP. The Software is provided for internal use only and may not be distributed, modified, or used outside of Ernst & Young LLP without express written permission.
+
+## Disclaimer
+
+This software is provided "AS IS" without warranty of any kind, either express or implied, including but not limited to the implied warranties of merchantability, fitness for a particular purpose, or non-infringement. In no event shall Ernst & Young LLP be liable for any claim, damages, or other liability arising from the use of this software.
+
+The content and functionality provided by this MCP server are for demonstration and development purposes. Data retrieved from external sources (such as the US Census Bureau) is provided as-is and Ernst & Young LLP makes no representations or warranties regarding the accuracy, completeness, or timeliness of such data.
