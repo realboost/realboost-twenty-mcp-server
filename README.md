@@ -1,8 +1,8 @@
-# EY.ai Art MCP Server Starter Kit Census Data (NodeJS)
+# EY.ai MCP Server (NodeJS) Starterkit Census Data 
 
 ## Overview
 
-This repository contains a sample census MCP (Model Context Protocol) server built for the EY.ai ART Runtime. This MCP server provides US Census Bureau data capabilities that can be integrated with AI agents, enabling them to:
+This repository contains a sample census MCP (Model Context Protocol) server. This MCP server provides US Census Bureau data capabilities that can be integrated with AI agents, enabling them to:
 
 1. **Fetch population data** from the US Census Bureau's 2020 Decennial Census
 2. **Query by FIPS state codes** for specific states or all states nationwide
@@ -11,7 +11,7 @@ This repository contains a sample census MCP (Model Context Protocol) server bui
 
 The server follows the Model Context Protocol specification, allowing AI agents to seamlessly integrate census data functionality into their workflows.
 
-Though this MCP server can be deployed independently in any K8s environment, it is meant to be deployed on the ART Platform to extend AI agents with census data capabilities. **Before you can deploy and test this MCP server with agents in ART, you must first initialize the platform** by following the setup instructions in the [EY AI ART Runtime](https://github.com/ey-org/ey-ai-art-cli?tab=readme-ov-file#-initialize-the-art-runtime) documentation.
+Though this MCP server can be deployed independently in any K8s environment, it can be deployed on the Agent Runtime Platform to extend AI agents with census data capabilities. **Before you can deploy and test this MCP server with agents in ART, you must first initialize the platform** by following the setup instructions in the [EY AI ART Runtime](https://github.com/ey-org/ey-ai-art-cli?tab=readme-ov-file#-initialize-the-art-runtime) documentation.
 
 ## Features
 
@@ -20,6 +20,8 @@ Though this MCP server can be deployed independently in any K8s environment, it 
 - **Flexible Queries**: Support for single state, multiple states, or nationwide data retrieval
 - **Official Government Data**: Direct access to authoritative US Census Bureau datasets
 - **MCP Compliance**: Full compatibility with the Model Context Protocol specification
+- **Interactive Web Interface**: Browser-based testing with automatic session management
+- **Dynamic curl Examples**: Copy-paste ready commands that work from any host
 - **Containerized Deployment**: K8s-ready for easy deployment and scaling
 
 ## Local Development
@@ -56,12 +58,33 @@ Though this MCP server can be deployed independently in any K8s environment, it 
    npm run mcp
    ```
 
-5. Open the MCP Inspector (in another terminal):
+5. Access the server:
+   - **Home Page**: http://localhost:5008/ (interactive testing interface)
+   - **MCP Endpoint**: http://localhost:5008/mcp
+   - **Health Check**: http://localhost:5008/health
+
+6. (Optional) Open the MCP Inspector:
    ```bash
    npm run mcp-inspect
    ```
+   The MCP Inspector will open at http://localhost:6274 for advanced debugging.
 
-The MCP Inspector will open in your browser at http://localhost:6274, allowing you to test and debug the MCP server's tools and capabilities.
+### Testing with the Interactive Web Interface
+
+The home page provides an interactive testing interface with:
+
+- **Quick Start Guide**: Step-by-step instructions with visual feedback
+- **Session Management**: Automatic session creation and ID capture
+- **Tool Testing**: One-click curl command execution
+- **Dynamic Examples**: Commands automatically adapt to your host/port
+
+**Quick Test Workflow**:
+1. Visit http://localhost:5008/
+2. Click "Initialize & Get Session" to create an MCP session
+3. Click "Copy Command" on Step 2 to copy the tool call with your session ID
+4. Paste into your terminal to execute the census data query
+
+All curl commands shown on the home page work from any host - they dynamically use the server's actual URL.
 
 ### Docker Setup
 
@@ -90,7 +113,7 @@ The MCP Inspector will open in your browser at http://localhost:6274, allowing y
 
 4. Access the running server:
    ```bash
-   # MCP Server home page
+   # Interactive home page with testing interface
    open http://localhost:5008/
    
    # MCP protocol endpoint
@@ -99,6 +122,8 @@ The MCP Inspector will open in your browser at http://localhost:6274, allowing y
    # Health check
    curl http://localhost:5008/health
    ```
+   
+   The home page provides an interactive interface for testing MCP tools with automatic session management.
 
 #### For k3d Development
 
@@ -111,13 +136,33 @@ This will check your k3d setup, build the Docker image, and import it into the e
 
 ## Available Scripts
 
+### Development Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm run build` | Build TypeScript project to `build/` directory |
+| `npm start` | Start MCP server (port 5008) |
+| `npm run mcp` | Start MCP server with Inspector |
+| `npm run mcp-inspect` | Open MCP Inspector only |
+| `npm test` | Run test suite |
+| `npm run test:coverage` | Run tests with coverage report |
+
+### Docker Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm run docker-build` | Build Docker image |
+| `npm run docker-run` | Run container (detached, port 5008:8080) |
+| `npm run docker-stop` | Stop and remove running container |
+| `npm run build:k3d` | Build and import into k3d cluster |
+
 ### Deployment Commands
 
 | Command | Description |
 |---------|-------------|
-| `npm run deploy` | Deploys to Kubernetes using k8s/deployment.yaml |
-| `npm run deploy:watch` | Deploys and watches rollout status in eya-operator-system namespace |
-| `npm run build:deploy` | Complete deployment workflow: build for k3d → deploy → monitor status |
+| `npm run deploy` | Deploy to Kubernetes using k8s/deployment.yaml |
+| `npm run deploy:watch` | Deploy and watch rollout status |
+| `npm run build:deploy` | Complete workflow: build → deploy → monitor |
 
 
 ## Integrating with AI Agents
@@ -145,15 +190,54 @@ kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
 kubectl logs -n eya-operator-system -l app=ey-art-census-mcp-server
 ```
 
-## Test the mcp server in MCP inspector
+## Testing Deployed MCP Server
 
+### Option 1: Interactive Web Interface (Recommended)
+
+Port-forward the service and access the interactive home page:
 
 ```bash
-# Portforward the MCP server service to access it locally
+# Forward the service to local port 3500
 kubectl port-forward svc/ey-art-census-mcp-server -n eya-operator-system 3500:80
+
+# Open the interactive interface in your browser
+open http://localhost:3500/
 ```
 
-Use the localhost MCP server URL in the MCP inspector to test the server's capabilities.
+The home page provides:
+- One-click session initialization
+- Copy-paste ready curl commands with automatic session ID injection
+- Real-time testing without manual session management
+- Dynamic examples that adapt to your host
+
+### Option 2: MCP Inspector
+
+Use the MCP Inspector for advanced debugging:
+
+```bash
+# With port-forward active (see above)
+npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:3500/mcp
+```
+
+### Option 3: Manual curl Commands
+
+For scripting or CI/CD testing:
+
+```bash
+# Step 1: Initialize session and capture session ID
+SESSION_ID=$(curl -X POST http://localhost:3500/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0.0"}}}' \
+  -s -D - | grep -i 'mcp-session-id:' | cut -d' ' -f2 | tr -d '\r')
+
+# Step 2: Call tools with session ID
+curl -X POST http://localhost:3500/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "mcp-session-id: $SESSION_ID" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get-population","arguments":{"states":[48,36]}}}'
+```
 
 ## CI/CD Setup for GitHub Actions
 
