@@ -38,10 +38,6 @@ Though this MCP server can be deployed independently in any K8s environment, it 
 ### Local Setup
 
 1. Clone the repository:
-   ```bash
-   git clone https://github.com/ey-org/ey-ai-art-census-mcp-server.git
-   cd ey-ai-art-census-mcp-server
-   ```
 
 2. Install dependencies:
    ```bash
