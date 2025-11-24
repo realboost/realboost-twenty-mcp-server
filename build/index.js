@@ -55,8 +55,8 @@ const router = express.Router();
  * Contains static metadata about the MCP server
  */
 const homePageConfig = {
-    TITLE: "Census MCP Server - EY.ai ART",
-    SERVER_NAME: "Census Data MCP Server",
+    TITLE: "EY.ai MCP Server",
+    SERVER_NAME: "EY.ai MCP Server TypeScript Census Example",
     TECH_STACK: "Model Context Protocol (MCP) Server built with TypeScript",
     DESCRIPTION: "This is a Model Context Protocol (MCP) server that provides US Census Bureau data capabilities for AI agents and LLM applications. " +
         "Built with TypeScript and the MCP SDK, it exposes census demographic data through standardized MCP tools. " +
@@ -521,6 +521,11 @@ router.get("/", (req, res) => {
             ...homePageConfig,
             CONTENT_HTML: contentHTML,
         };
+        // Debug: Log the config values
+        console.log('Dynamic Config:', {
+            TITLE: dynamicConfig.TITLE,
+            SERVER_NAME: dynamicConfig.SERVER_NAME,
+        });
         // Replace placeholders with actual values
         Object.entries(dynamicConfig).forEach(([key, value]) => {
             const placeholder = `{{${key}}}`;

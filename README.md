@@ -118,17 +118,7 @@ All curl commands shown on the home page work from any host - they dynamically u
    # Health check
    curl http://localhost:5008/health
    ```
-   
-   The home page provides an interactive interface for testing MCP tools with automatic session management.
 
-#### For k3d Development
-
-Import the image into your k3d cluster:
-```bash
-npm run build:k3d
-```
-
-This will check your k3d setup, build the Docker image, and import it into the ey-art-cluster for local development.
 
 ## Available Scripts
 
@@ -161,45 +151,6 @@ This will check your k3d setup, build the Docker image, and import it into the e
 | `npm run build:deploy` | Complete workflow: build → deploy → monitor |
 
 
-## Integrating with AI Agents
-
-Once you have the census MCP server ready, you can integrate it with AI agents using the EY Agent (eya) CLI tool. For detailed instructions on creating and configuring MCP contexts for your agents, please refer to the comprehensive documentation:
-
-**📖 [MCP Context Creation Guide](https://agentruntime.ey.com/docs/mcp/create-mcp-context)**
-
-> **⚠️ Important**: You must be connected to the **EY Connect Tunnel** to access the documentation site above.
-
-## Deployment Verification
-
-After deployment, you can verify the MCP server is running correctly:
-
-```bash
-# Check deployment status
-kubectl get deployment ey-art-census-mcp-server -n eya-operator-system
-```
-```bash
-# Check pod status and logs
-kubectl get pods -n eya-operator-system -l app=ey-art-census-mcp-server
-```
-```bash
-# Check pod logs
-kubectl logs -n eya-operator-system -l app=ey-art-census-mcp-server
-```
-
-## Testing Deployed MCP Server
-
-### Option 1: Interactive Web Interface (Recommended)
-
-Port-forward the service and access the interactive home page:
-
-```bash
-# Forward the service to local port 3500
-kubectl port-forward svc/ey-art-census-mcp-server -n eya-operator-system 3500:80
-
-# Open the interactive interface in your browser
-open http://localhost:3500/
-```
-
 The home page provides:
 - One-click session initialization
 - Copy-paste ready curl commands with automatic session ID injection
@@ -215,110 +166,20 @@ Use the MCP Inspector for advanced debugging:
 npx @modelcontextprotocol/inspector --transport http --server-url http://localhost:3500/mcp
 ```
 
-### Option 3: Manual curl Commands
-
-For scripting or CI/CD testing:
-
-```bash
-# Step 1: Initialize session and capture session ID
-SESSION_ID=$(curl -X POST http://localhost:3500/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0.0"}}}' \
-  -s -D - | grep -i 'mcp-session-id:' | cut -d' ' -f2 | tr -d '\r')
-
-# Step 2: Call tools with session ID
-curl -X POST http://localhost:3500/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -H "mcp-session-id: $SESSION_ID" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get-population","arguments":{"states":[48,36]}}}'
-```
-
-## CI/CD Setup for GitHub Actions
-
-This repository includes a helper script to configure required GitHub repository Variables and Secrets for the shared EY Fabric workflows used by:
-- .github/workflows/pr-validate-release.yml
-- .github/workflows/release-publish.yml
-
-Prerequisites:
-- GitHub CLI installed and authenticated (gh auth login)
-
-Quick start:
-1. Optionally copy the provided .env.example to .env and fill in values.
-2. Run the script:
-
-```bash
-scripts/configure-gh-workflows.sh
-```
-
-Options:
-- --repo owner/name         Target repository (defaults to current git origin)
-- --env-file <path>         Load values from a custom env file
-- --dry-run                 Preview without applying changes
-- --force                   Overwrite existing variables/secrets
-
-Examples:
-```bash
-# Use detected repo and .env if present
-scripts/configure-gh-workflows.sh
-
-# Specify repo explicitly and custom env
-scripts/configure-gh-workflows.sh --repo yourorg/yourrepo --env-file .env.ci
-
-# Preview changes
-scripts/configure-gh-workflows.sh --dry-run
-
-# Overwrite existing values
-scripts/configure-gh-workflows.sh --force
-```
-
-Notes:
-- The script sets reasonable defaults and placeholder secrets; replace with real values via .env or --env-file.
-- It is idempotent and will skip already-set values unless --force is used.
-
-
-## Null Platform application registration
-
-Use the helper script to register this repository as an application in Null Platform via the `np` CLI. It parses the namespace_id from a composite string and detects the repo URL from git automatically.
-
-Example:
-
-```bash
-# Provide the composite account string directly or via NULL_ACCOUNT env
-./register.sh "organization=1645150498:account=1710883122:namespace=862325401"
-
-# With options
-./register.sh "$NULL_ACCOUNT" --name "Census MCP" --auto-deploy
-
-# Preview JSON without executing
-./register.sh "$NULL_ACCOUNT" --dry-run
-```
-
-Flags:
-- --name NAME          Override application name (defaults to repo name)
-- --app-path PATH      Optional repository app path (null by default)
-- --auto-deploy        Set auto_deploy_on_creation=true (false by default)
-- --dry-run            Print payload and skip execution
-
-Requirements:
-- `np` CLI installed and authenticated
-- git repository with an `origin` remote
-
-
-## Learn More About ART
+## Learn More About Agent Runtime
 For comprehensive documentation about the Agent Runtime (ART) platform, visit: [ART Docs](https://agentruntime.ey.com/)
 
 > Note: You must be connected to the EY Connect Tunnel to access the documentation site.
 
 ## License
 
-Copyright © 2025 Ernst & Young LLP. All Rights Reserved.
-
-This software and associated documentation files (the "Software") are the proprietary information of Ernst & Young LLP. The Software is provided for internal use only and may not be distributed, modified, or used outside of Ernst & Young LLP without express written permission.
+Copyright © 2025 EY. All rights reserved.
 
 ## Disclaimer
 
-This software is provided "AS IS" without warranty of any kind, either express or implied, including but not limited to the implied warranties of merchantability, fitness for a particular purpose, or non-infringement. In no event shall Ernst & Young LLP be liable for any claim, damages, or other liability arising from the use of this software.
+This starter kit is provided by the Fabric platform team to accelerate your application deployment to our Multi-tenant KaaS cluster only for the scope of Dev/QA environments with no client data.
 
-The content and functionality provided by this MCP server are for demonstration and development purposes. Data retrieved from external sources (such as the US Census Bureau) is provided as-is and Ernst & Young LLP makes no representations or warranties regarding the accuracy, completeness, or timeliness of such data.
+By using this kit, your team acknowledges and agrees to the following:
+- Workspace owner Responsibility: Responsible for the security, compliance and operational integrity of the application and configuration deployed using this starter kit
+- Mandatory checks: It is teams’ duty to ensure all code and container images using Fabric portal developer journey workflow pipeline meet the organizational Infosec requirements. This includes, but is not limited to Vulnerability scanning of code (SAST/DAST), OSS and License compliance, Secrets management (no hardcoded secrets in manifest or code)
+- Starter kit as a starting point: This starter kits provides a foundational path to app deployment. It is your responsibility to review and ensure that all generated manifests, and codes meets organizational policies and security best policies.
