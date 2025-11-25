@@ -1,4 +1,4 @@
-# EY.ai MCP Server (NodeJS) Starterkit Census Data 
+# EY.ai MCP Server TypeScript Starterkit Census Data 
 
 ## Overview
 

@@ -1,17 +1,7 @@
 {
     "mcpServers": {
-        "local-mcp": {
-            "command": "node",
-            "args": [
-                "/mcp/index.js"
-            ]
-        },
-        "local-mcp-debug": {
-            "command": "node",
-            "args": [
-                "--inspect",
-                "/mcp/index.js"
-            ]
+        "census": {
+            "url": "http://localhost:5008/mcp"
         }
     }
 }

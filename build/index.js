@@ -70,36 +70,12 @@ const homePageConfig = {
  * - HTTP endpoints (MCP protocol, health check)
  * - MCP Inspector testing instructions
  * - Claude Desktop configuration
- * - Dynamic curl examples for tool testing
  *
  * @param baseUrl - The base URL of the server (e.g., http://localhost:5008)
  * @param tools - Array of tool definitions for generating dynamic examples
  * @returns HTML string with all endpoint information and examples
  */
 function generateEndpointsHTML(baseUrl, tools) {
-    // Generate tool call example if tools are available
-    let toolCallExample = '';
-    if (tools.length > 0) {
-        const curlCommand = generateToolCallCurl(tools, baseUrl);
-        toolCallExample = `
-        <div class="command-box" style="margin-top: 16px;">
-          <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-            <button id="tool-copy-button" class="copy-button" onclick="copyFromPre(this)" disabled style="background-color: #e0e0e0; cursor: not-allowed; position: static;">Copy (Need Session ID)</button>
-          </div>
-          <pre><code># Step 2: Call tool: ${tools[0].name}
-${curlCommand}</code></pre>
-        </div>
-
-        <div style="margin-top: 12px; padding: 12px; background-color: #fefce8; border-radius: 8px; border-left: 4px solid #fde047;">
-          <p style="margin: 0 0 8px 0; font-size: 13px; color: #713f12;">
-            <strong>Note:</strong> You must initialize a session first (Step 1 above) before copying this command.
-          </p>
-          <p style="margin: 0; font-size: 13px; color: #713f12;">
-            Once initialized, the session ID will be automatically inserted when you copy this command.
-          </p>
-        </div>
-    `;
-    }
     return `
     <section class="personal-info" style="margin-top: 24px;">
       <h2 class="section-title">MCP Server Endpoints</h2>
@@ -125,52 +101,7 @@ ${baseUrl}/health</code></pre>
         </div>
       </div>
 
-      <div class="form-group" style="margin-top: 24px;">
-        <h3 style="margin-bottom: 12px; font-size: 16px; color: #2e2e38;">
-          Test MCP Streamable Interface
-        </h3>
-        <p style="margin-bottom: 16px; font-size: 14px; color: #747480;">
-          Test the MCP server using curl commands. Follow these steps to call MCP tools from your terminal:
-        </p>
-
-        <div style="margin-bottom: 16px; padding: 12px; background-color: #f0fdf4; border-radius: 8px; border-left: 4px solid #86efac;">
-          <p style="margin: 0 0 8px 0; font-size: 13px; color: #166534; font-weight: 600;">
-            Quick Start Guide:
-          </p>
-          <ol style="margin: 0; padding-left: 20px; font-size: 13px; color: #166534;">
-            <li style="margin-bottom: 6px;"><strong>Click "Initialize & Get Session"</strong> - Creates a new MCP session and captures the session ID</li>
-            <li style="margin-bottom: 6px;"><strong>Copy the tool call command below</strong> - The session ID will be automatically inserted</li>
-            <li style="margin-bottom: 6px;"><strong>Paste in your terminal and run</strong> - You'll see the census population data returned</li>
-          </ol>
-          <p style="margin: 8px 0 0 0; font-size: 12px; color: #166534;">
-            <em>Tip: Keep your browser console open (F12) to see detailed logs during initialization</em>
-          </p>
-        </div>
-        
-        <div class="command-box">
-          <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-            <button class="copy-button" onclick="executeInitialize(this)" style="position: static;">Initialize & Get Session</button>
-            <button class="copy-button" onclick="copyFromPre(this)" style="position: static;">Copy Command</button>
-          </div>
-          <pre><code># Step 1: Initialize session
-curl -X POST ${baseUrl}/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl-test","version":"1.0.0"}}}'</code></pre>
-        </div>
-
-        <div style="margin-top: 12px; padding: 12px; background-color: #f0f9ff; border-radius: 8px; border-left: 4px solid #3b82f6;">
-          <p style="margin: 0 0 8px 0; font-size: 13px; color: #1e40af; font-weight: 600;">
-            <strong>Your Session ID:</strong>
-          </p>
-          <input type="text" id="session-id-input" class="session-id-placeholder" 
-                 placeholder="Click 'Initialize & Get Session' button above to get your session ID" 
-                 style="width: 100%; padding: 8px; border: 1px solid #bfdbfe; border-radius: 4px; font-family: monospace; font-size: 12px;"
-                 oninput="updateSessionIdFromInput(this.value)">
-          <p style="margin: 8px 0 0 0; font-size: 11px; color: #6b7280;">
-            This session ID will be automatically inserted into the tool call command when you click "Copy" below
-          </p>
-        </div>
-
-        ${toolCallExample}
-      </div>
+    
 
       <div class="form-group" style="margin-top: 24px;">
         <h3 style="margin-bottom: 12px; font-size: 16px; color: #2e2e38;">
@@ -186,26 +117,6 @@ curl -X POST ${baseUrl}/mcp -H "Content-Type: application/json" -H "Accept: appl
 npx @modelcontextprotocol/inspector \\
   --transport http \\
   --server-url ${baseUrl}/mcp</code></pre>
-        </div>
-      </div>
-
-      <div class="form-group" style="margin-top: 24px;">
-        <h3 style="margin-bottom: 12px; font-size: 16px; color: #2e2e38;">
-          Claude Desktop Configuration
-        </h3>
-        <p style="margin-bottom: 12px; font-size: 14px; color: #747480;">
-          Add this configuration to your claude_desktop_config.json file:
-        </p>
-        
-        <div class="command-box">
-          <button class="copy-button" onclick="copyCommand(this, '{\\n  &quot;mcpServers&quot;: {\\n    &quot;census&quot;: {\\n      &quot;url&quot;: &quot;${baseUrl}/mcp&quot;\\n    }\\n  }\\n}')">Copy</button>
-          <pre><code>{
-  "mcpServers": {
-    "census": {
-      "url": "${baseUrl}/mcp"
-    }
-  }
-}</code></pre>
         </div>
       </div>
     </section>
