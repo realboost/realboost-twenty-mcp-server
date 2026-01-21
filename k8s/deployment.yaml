@@ -1,23 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: ey-art-census-mcp-server
-  namespace: eya-operator-system
+  name: twenty-crm-mcp-server
   labels:
-    app: ey-art-census-mcp-server
+    app: twenty-crm-mcp-server
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: ey-art-census-mcp-server
+      app: twenty-crm-mcp-server
   template:
     metadata:
       labels:
-        app: ey-art-census-mcp-server
+        app: twenty-crm-mcp-server
     spec:
       containers:
       - name: mcp-server
-        image: ey-art-census-mcp-server:latest
+        image: twenty-crm-mcp-server:latest
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 3001
@@ -30,10 +29,13 @@ spec:
           value: "3001"
         - name: NODE_ENV
           value: "production"
-        - name: NP_LOG_LEVEL
-          value: "INFO"
-        - name: NP_AGENT_TAGS
-          value: "mcp-server,art-census"
+        - name: TWENTY_API_URL
+          value: "https://api.twenty.com"
+        - name: TWENTY_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: twenty-crm-secrets
+              key: api-key
         livenessProbe:
           httpGet:
             path: /health
@@ -65,10 +67,9 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: ey-art-census-mcp-server-service
-  namespace: eya-operator-system
+  name: twenty-crm-mcp-server-service
   labels:
-    app: ey-art-census-mcp-server
+    app: twenty-crm-mcp-server
 spec:
   type: ClusterIP
   ports:
@@ -77,4 +78,4 @@ spec:
     protocol: TCP
     name: http
   selector:
-    app: ey-art-census-mcp-server
+    app: twenty-crm-mcp-server

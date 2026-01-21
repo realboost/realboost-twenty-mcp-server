@@ -1,7 +1,7 @@
 {
-  "name": "ey-art-census-mcp-server",
-  "version": "1.0.1",
-  "description": "A census data MCP server for EY AI Art",
+  "name": "twenty-crm-mcp-server",
+  "version": "1.0.0",
+  "description": "A Twenty CRM MCP server with GraphQL and REST API support",
   "main": "build/index.js",
   "type": "module",
   "bin": {
@@ -11,26 +11,25 @@
     "build": "tsc && chmod 755 build/index.js && cp -r public build/",
     "prepack": "npm run build",
     "pack": "ncc build",
-    "start": "npm run build && PORT=5008 node build/index.js",
+    "start": "npm run build && node -r dotenv/config build/index.js",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest run --coverage",
-    "mcp": "lsof -ti:5008 | xargs kill || true && npm run build && (PORT=5008 node build/index.js &) && sleep 2 && bash scripts/start-mcp-inspector.sh",
-    "mcp-inspect": "open http://localhost:6274",
+    "mcp": "lsof -ti:5008 | xargs kill || true && npm run build && (node -r dotenv/config build/index.js &) && sleep 2 && bash scripts/start-mcp-inspector.sh",
+    "mcp-inspect": "bash scripts/start-mcp-inspector.sh",
     "docker:image-name": "node -p \"require('./package.json').name + ':latest'\"",
     "docker:build": "docker build -t $(npm run --silent docker:image-name) .",
-    "docker-build": "docker build -t ey-art-census-mcp-server:latest .",
-    "docker-run": "docker run -d -p 5008:8080 --name ey-art-census-mcp-server ey-art-census-mcp-server:latest",
-    "docker-stop": "docker stop ey-art-census-mcp-server && docker rm ey-art-census-mcp-server",
+    "docker-build": "docker build -t twenty-crm-mcp-server:latest .",
+    "docker-run": "docker run -d -p 5008:8080 --name twenty-crm-mcp-server twenty-crm-mcp-server:latest",
+    "docker-stop": "docker stop twenty-crm-mcp-server && docker rm twenty-crm-mcp-server",
     "run:docker": "npm run docker:build && docker run --rm -p 5008:8080 $(npm run --silent docker:image-name)",
-    "k3d:import": "k3d image import $(npm run --silent docker:image-name) -c ey-art-cluster",
-    "k3d:check": "command -v k3d >/dev/null 2>&1 && k3d cluster list | grep -q ey-art-cluster || (echo 'Error: k3d is not installed or ey-art-cluster cluster not running' && exit 1)",
+    "k3d:import": "k3d image import $(npm run --silent docker:image-name) -c twenty-crm-cluster",
+    "k3d:check": "command -v k3d >/dev/null 2>&1 && k3d cluster list | grep -q twenty-crm-cluster || (echo 'Error: k3d is not installed or twenty-crm-cluster cluster not running' && exit 1)",
     "build:k3d": "npm run k3d:check && npm run docker:build && npm run k3d:import && echo \"Image $(npm run --silent docker:image-name) successfully imported to k3d cluster\"",
     "deploy": "kubectl apply -f k8s/deployment.yaml",
-    "deploy:watch": "kubectl apply -f k8s/deployment.yaml && kubectl rollout status deployment/ey-art-census-mcp-server -n eya-operator-system",
-    "build:deploy": "npm run build:k3d && npm run deploy:watch",
-    "eya:context": "eya deploy resource ./census-context.yaml -n eya-operator-system"
+    "deploy:watch": "kubectl apply -f k8s/deployment.yaml && kubectl rollout status deployment/twenty-crm-mcp-server",
+    "build:deploy": "npm run build:k3d && npm run deploy:watch"
   },
   "repository": {
     "type": "git",
@@ -47,7 +46,12 @@
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.22.0",
-    "express": "^5.1.0"
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "graphql": "^16.9.0",
+    "graphql-request": "^7.1.2",
+    "zod": "^3.24.1",
+    "zod-to-json-schema": "^3.24.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.5",

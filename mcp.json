@@ -1,6 +1,6 @@
 {
     "mcpServers": {
-        "census": {
+        "twenty-crm": {
             "url": "http://localhost:5008/mcp"
         }
     }

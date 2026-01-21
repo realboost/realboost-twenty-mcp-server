@@ -74,14 +74,14 @@ import type { HomePageConfig, Port, HTMLContent, ToolWithSchema, SchemaProperty,
  * Contains static metadata about the MCP server
  */
 const homePageConfig: HomePageConfig = {
-  TITLE: "EY.ai MCP Server",
-  SERVER_NAME: "EY.ai MCP Server TypeScript Census Example",
+  TITLE: "Twenty CRM MCP Server",
+  SERVER_NAME: "Twenty CRM MCP Server",
   TECH_STACK: "Model Context Protocol (MCP) Server built with TypeScript",
   DESCRIPTION:
-    "This is a Model Context Protocol (MCP) server that provides US Census Bureau data capabilities for AI agents and LLM applications. " +
-    "Built with TypeScript and the MCP SDK, it exposes census demographic data through standardized MCP tools. " +
-    "Features include real-time population data from the 2020 Decennial Census, FIPS state code queries, and full MCP protocol compliance. " +
-    "The server enables AI agents to seamlessly integrate demographic information into their workflows using the standard MCP interface.",
+    "This is a Model Context Protocol (MCP) server that provides Twenty CRM data capabilities for AI agents and LLM applications. " +
+    "Built with TypeScript and the MCP SDK, it exposes Twenty CRM entities (Person, Company, Opportunity) through both GraphQL and REST APIs. " +
+    "Features include complete CRUD operations for core entities, support for custom objects, batch operations, and full MCP protocol compliance. " +
+    "The server enables AI agents to seamlessly integrate CRM functionality into their workflows using the standard MCP interface.",
 };
 
 /**
@@ -532,7 +532,17 @@ app.listen(PORT, () => {
   console.log(`\n🚀 MCP Streamable HTTP Server listening on port ${PORT}`);
   console.log(`\n📖 Home Page:     http://localhost:${PORT}/`);
   console.log(`🔌 MCP Endpoint:  http://localhost:${PORT}/mcp`);
-  console.log(`❤️  Health Check:  http://localhost:${PORT}/health\n`);
+  console.log(`❤️  Health Check:  http://localhost:${PORT}/health`);
+  
+  // Log gateway status
+  const gatewayStatus = server.getGatewayStatus();
+  if (gatewayStatus) {
+    console.log(`🌐 Agent Gateway: ${gatewayStatus.gateway}`);
+    console.log(`   Status: ${gatewayStatus.isRegistered ? '✅ Registered' : '⏳ Registering...'}`);
+    console.log(`   Agent: ${gatewayStatus.agent}\n`);
+  } else {
+    console.log(`🌐 Agent Gateway: Not configured\n`);
+  }
 });
 
 process.on("SIGINT", async () => {

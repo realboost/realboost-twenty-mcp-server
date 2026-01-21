@@ -19,11 +19,33 @@ import { randomUUID } from 'crypto';
 // Application layer
 import { setupMcpHandlers } from './application/mcp-handlers.js';
 import { ToolRegistry, createToolRegistry } from './application/tools/tool-registry.js';
+
+// Twenty CRM Tools
 import {
-  PopulationTool,
-  createPopulationTool,
-  getPopulationToolDefinition,
-} from './application/tools/population-tool.js';
+  PersonTool,
+  createPersonTool,
+  getCreatePersonToolDefinition,
+  getGetPersonToolDefinition,
+  getUpdatePersonToolDefinition,
+  getDeletePersonToolDefinition,
+  getListPersonsToolDefinition,
+} from './application/tools/person-tool.js';
+
+import {
+  CompanyTool,
+  createCompanyTool,
+  getCreateCompanyToolDefinition,
+  getGetCompanyToolDefinition,
+  getListCompaniesToolDefinition,
+} from './application/tools/company-tool.js';
+
+import {
+  OpportunityTool,
+  createOpportunityTool,
+  getCreateOpportunityToolDefinition,
+  getGetOpportunityToolDefinition,
+  getListOpportunitiesToolDefinition,
+} from './application/tools/opportunity-tool.js';
 
 // Infrastructure layer
 import { ILogger, createLogger } from './infrastructure/logging/logger.js';
@@ -36,9 +58,17 @@ import {
   createRequestValidator,
 } from './infrastructure/http/request-validator.js';
 import {
-  ICensusApiClient,
-  createCensusApiClient,
-} from './infrastructure/clients/census-api-client.js';
+  ITwentyGraphQLClient,
+  createTwentyGraphQLClient,
+} from './infrastructure/clients/twenty-graphql-client.js';
+import {
+  ITwentyRESTClient,
+  createTwentyRESTClient,
+} from './infrastructure/clients/twenty-rest-client.js';
+import {
+  AgentGatewayClient,
+  createAgentGatewayClient,
+} from './infrastructure/gateway/agent-gateway-client.js';
 
 /**
  * Constants
@@ -58,13 +88,17 @@ export class MCPServer {
 
   // Application layer components
   private readonly toolRegistry: ToolRegistry;
-  private readonly populationTool: PopulationTool;
+  private readonly personTool: PersonTool;
+  private readonly companyTool: CompanyTool;
+  private readonly opportunityTool: OpportunityTool;
 
   // Infrastructure layer components
   private readonly logger: ILogger;
   private readonly sessionManager: SessionManager;
   private readonly requestValidator: RequestValidator;
-  private readonly censusApiClient: ICensusApiClient;
+  private readonly graphqlClient: ITwentyGraphQLClient;
+  private readonly restClient: ITwentyRESTClient;
+  private readonly gatewayClient: AgentGatewayClient | null;
 
   // Runtime state
   private toolRefreshInterval: NodeJS.Timeout | undefined;
@@ -76,27 +110,62 @@ export class MCPServer {
     this.logger = createLogger('mcp-server');
     this.sessionManager = createSessionManager(this.logger);
     this.requestValidator = createRequestValidator(this.logger);
-    this.censusApiClient = createCensusApiClient(this.logger);
+    this.graphqlClient = createTwentyGraphQLClient(this.logger);
+    this.restClient = createTwentyRESTClient(this.logger);
+    this.gatewayClient = createAgentGatewayClient(this.logger);
 
     // Initialize application layer
     this.toolRegistry = createToolRegistry(this.logger);
-    this.populationTool = createPopulationTool(this.censusApiClient, this.logger);
+    this.personTool = createPersonTool(this.graphqlClient, this.restClient, this.logger);
+    this.companyTool = createCompanyTool(this.graphqlClient, this.restClient, this.logger);
+    this.opportunityTool = createOpportunityTool(this.graphqlClient, this.restClient, this.logger);
 
     // Setup MCP protocol handlers
     this.initialize();
 
-    this.logger.info('MCP Server initialized successfully');
+    this.logger.info('Twenty CRM MCP Server initialized successfully');
+    
+    // Register with Agent Gateway if configured
+    this.registerWithGateway();
+  }
+
+  /**
+   * Register with Agent Gateway
+   */
+  private async registerWithGateway(): Promise<void> {
+    if (this.gatewayClient) {
+      try {
+        await this.gatewayClient.start();
+        this.logger.info('Agent Gateway registration started');
+      } catch (error) {
+        this.logger.error(
+          'Failed to start Agent Gateway registration',
+          error instanceof Error ? error : new Error(String(error))
+        );
+      }
+    }
   }
 
   /**
    * Initialize MCP server with handlers and tools
    */
   private initialize(): void {
-    // Register tools
-    this.toolRegistry.register(
-      getPopulationToolDefinition(),
-      (args) => this.populationTool.execute(args)
-    );
+    // Register Person tools
+    this.toolRegistry.register(getCreatePersonToolDefinition(), (args) => this.personTool.createPerson(args));
+    this.toolRegistry.register(getGetPersonToolDefinition(), (args) => this.personTool.getPerson(args));
+    this.toolRegistry.register(getUpdatePersonToolDefinition(), (args) => this.personTool.updatePerson(args));
+    this.toolRegistry.register(getDeletePersonToolDefinition(), (args) => this.personTool.deletePerson(args));
+    this.toolRegistry.register(getListPersonsToolDefinition(), (args) => this.personTool.listPersons(args));
+
+    // Register Company tools
+    this.toolRegistry.register(getCreateCompanyToolDefinition(), (args) => this.companyTool.createCompany(args));
+    this.toolRegistry.register(getGetCompanyToolDefinition(), (args) => this.companyTool.getCompany(args));
+    this.toolRegistry.register(getListCompaniesToolDefinition(), (args) => this.companyTool.listCompanies(args));
+
+    // Register Opportunity tools
+    this.toolRegistry.register(getCreateOpportunityToolDefinition(), (args) => this.opportunityTool.createOpportunity(args));
+    this.toolRegistry.register(getGetOpportunityToolDefinition(), (args) => this.opportunityTool.getOpportunity(args));
+    this.toolRegistry.register(getListOpportunitiesToolDefinition(), (args) => this.opportunityTool.listOpportunities(args));
 
     // Setup MCP request handlers
     setupMcpHandlers(this.server, this.toolRegistry, this.logger);
@@ -258,16 +327,31 @@ export class MCPServer {
   }
 
   /**
-   * Cleanup server resources
+   * Cleanup server resources and graceful shutdown
    */
   async cleanup(): Promise<void> {
     this.logger.info('Cleaning up MCP server');
 
+    // Stop tool refresh interval
     if (this.toolRefreshInterval) {
       clearInterval(this.toolRefreshInterval);
       this.toolRefreshInterval = undefined;
     }
 
+    // Unregister from gateway
+    if (this.gatewayClient) {
+      try {
+        await this.gatewayClient.stop();
+        this.logger.info('Agent Gateway unregistration completed');
+      } catch (error) {
+        this.logger.error(
+          'Error during Agent Gateway unregistration',
+          error instanceof Error ? error : new Error(String(error))
+        );
+      }
+    }
+
+    // Clear sessions and close server
     this.sessionManager.clear();
     await this.server.close();
 
@@ -348,5 +432,15 @@ export class MCPServer {
       },
       id: randomUUID(),
     };
+  }
+
+  /**
+   * Get gateway registration status
+   */
+  getGatewayStatus(): { isRegistered: boolean; gateway?: string; agent?: string } | null {
+    if (!this.gatewayClient) {
+      return null;
+    }
+    return this.gatewayClient.getStatus();
   }
 }
